@@ -156,7 +156,7 @@
 <script>
 import LayoutContent from "@/components/layout/LayoutContent"
 import ComplexTable from "@/components/complex-table"
-import { initCluster, upgradeCluster, deleteCluster, healthCheck, clusterRecover, searchClusters } from "@/api/cluster"
+import { initCluster, upgradeCluster, migrateClusterRuntime, deleteCluster, healthCheck, clusterRecover, searchClusters } from "@/api/cluster"
 import KoLogs from "@/components/ko-logs/index.vue"
 import { listRegistryAll } from "@/api/system-setting"
 import { checkPermission } from "@/utils/permisstion"
@@ -431,6 +431,7 @@ export default {
       this.isRefresh = !this.isRefresh
       this.operationType = row.status.indexOf("NotReady") !== -1 ? "not-ready" : "waiting-poll"
       this.dialogLogVisible = true
+      this.currentCluster = row
       this.clusterName = row.name
       this.errMsg = row.message
     },
@@ -438,6 +439,9 @@ export default {
       switch (operation) {
         case "CLUSTER_UPGRADE":
           upgradeCluster(this.clusterName, this.currentCluster.upgradeVersion)
+          break
+        case "CLUSTER_RUNTIME_MIGRATE":
+          migrateClusterRuntime({ clusterName: this.clusterName, targetRuntime: "containerd" })
           break
         case "CLUSTER_CREATE":
           initCluster(this.clusterName)

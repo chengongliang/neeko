@@ -5,7 +5,7 @@
         <span v-if="log.details&&log.details.length === 0">{{ log.message | errorFormat }}</span>
         <div>
           <el-steps :space="50" style="margin: 0 50px" direction="vertical" :active="activeName">
-            <el-step v-for="detail in log.details" :key="detail.task" :title="$t('task.' +detail.task)">
+            <el-step v-for="detail in log.details" :key="detail.task" :title="formatTaskTitle(detail.task)">
               <i :class="loadStepIcon(detail.status)" slot="icon"></i>
               <el-collapse v-if="detail.status === 'FAILED'" accordion slot="description" v-model="activeCollapse">
                 <el-collapse-item :title="item.name" :name="index" v-for="(item, index) in detail.formatMsgs" :key="index">
@@ -95,6 +95,23 @@ export default {
           return "el-icon-loading"
       }
     },
+    formatTaskTitle(task) {
+      if (!task) {
+        return ""
+      }
+      if (this.$te("task." + task)) {
+        return this.$t("task." + task)
+      }
+      const sepIndex = task.indexOf(":")
+      if (sepIndex > 0) {
+        const prefix = task.slice(0, sepIndex)
+        const target = task.slice(sepIndex + 1)
+        if (this.$te("task." + prefix)) {
+          return `${this.$t("task." + prefix)} (${target})`
+        }
+      }
+      return task
+    },
     goForLogs() {
       openLoggerWithName(this.clusterName, this.log.id)
     },
@@ -116,6 +133,9 @@ export default {
           this.$emit("retry", this.log.type)
           break
         case "CLUSTER_UPGRADE":
+          this.$emit("retry", this.log.type)
+          break
+        case "CLUSTER_RUNTIME_MIGRATE":
           this.$emit("retry", this.log.type)
           break
       }

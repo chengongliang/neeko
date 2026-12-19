@@ -51,12 +51,23 @@ export function initCluster(clusterName) {
   return post(`${clusterUrl}/init/${clusterName}/`, {})
 }
 
-export function upgradeCluster(clusterName, version) {
-  let req = {
-    clusterName: clusterName,
-    version: version,
-  }
+export function upgradeCluster(clusterName, version, options = {}) {
+  let req = Object.assign(
+    {
+      clusterName: clusterName,
+      version: version,
+    },
+    options
+  )
   return post(`${clusterUrl}/upgrade/`, req)
+}
+
+export function preflightClusterUpgrade(data) {
+  return post(`${clusterUrl}/upgrade/preflight`, data)
+}
+
+export function migrateClusterRuntime(data) {
+  return post(`${clusterUrl}/runtime/migrate`, data)
 }
 
 export function getClusterStatus(clusterName) {
