@@ -21,13 +21,17 @@
       <el-table-column sortable :label="$t('commons.table.status')" min-width="100" prop="status">
         <template v-slot:default="{row}">
           <div v-if="row.status ==='Success'">
-            <span class="iconfont iconduihao" style="color: #32B350"></span>
-            {{ $t("commons.status.normal") }}
+            <span class="ko-status-pill is-success">
+              <span class="ko-status-dot" aria-hidden="true"></span>
+              <span>{{ $t("commons.status.normal") }}</span>
+            </span>
           </div>
           <div v-if="row.status === 'Failed'">
-            <span class="iconfont iconerror" style="color: #FA4147"></span> &nbsp; &nbsp; &nbsp;
             <el-tooltip class="item" effect="dark" :content="row.message" placement="top">
-              <el-link type="info">{{ $t("commons.status.failed") }}</el-link>
+              <span class="ko-status-pill is-danger">
+                <span class="ko-status-dot" aria-hidden="true"></span>
+                <span>{{ $t("commons.status.failed") }}</span>
+              </span>
             </el-tooltip>
           </div>
         </template>
@@ -66,7 +70,7 @@
       <br>
       <div style="line-height: 150%">
         <span style="font-weight: bolder">{{$t('manifest.see_documentation')}}:</span><br>
-        <a style="color: #447DF7" href="https://kubeoperator.io/docs/user_manual/system_management/" target="_blank">https://kubeoperator.io/docs/user_manual/system_management/</a>
+        <a class="linkStyle" href="https://kubeoperator.io/docs/user_manual/system_management/" target="_blank" rel="noopener">https://kubeoperator.io/docs/user_manual/system_management/</a>
         <span slot="footer" class="dialog-footer">
       </span>
       </div>

@@ -1,77 +1,143 @@
-<template xmlns:el-col="http://www.w3.org/1999/html">
-  <div class="login-background">
-    <div class="login-container">
-      <el-row type="flex" v-loading="loading">
-        <el-col :span="12">
-          <el-form :model="form" :rules="rules" ref="form" size="default">
-            <div class="login-title">
-              {{ systemName }}
+<template>
+  <div class="login-page">
+    <div class="login-shell" v-loading="loading">
+      <div class="login-brand">
+        <template v-if="loginImage !== ''">
+          <el-image class="login-custom-image" :src="loginImage" fit="cover" />
+        </template>
+        <template v-else>
+          <div class="login-brand__inner">
+            <img :src="require('@/assets/KubeOperator-white.png')" :alt="systemName" class="login-brand__logo" />
+            <div class="login-brand__body">
+              <div class="login-brand__eyebrow">KUBERNETES LIFECYCLE CONTROL PLANE</div>
+              <h1 class="login-brand__headline">{{ systemName }}</h1>
+              <p class="login-brand__desc">
+                {{ $t("commons.personal.ko_introduction") }}
+              </p>
+              <ul class="login-brand__points">
+                <li>
+                  <i class="el-icon-circle-check" aria-hidden="true"></i>
+                  <span>{{ $t("cluster.cluster") }} &amp; {{ $t("cluster.upgrade.roadmap_title") }}</span>
+                </li>
+                <li>
+                  <i class="el-icon-circle-check" aria-hidden="true"></i>
+                  <span>{{ $t("cluster.upgrade.preflight") }}</span>
+                </li>
+                <li>
+                  <i class="el-icon-circle-check" aria-hidden="true"></i>
+                  <span>{{ $t("route.manifest") }} &amp; {{ $t("route.host") }}</span>
+                </li>
+              </ul>
             </div>
-            <div class="login-border"></div>
-            <div class="login-welcome">
-              {{ $t("login.welcome") }}
+            <div class="login-brand__footer ko-mono">
+              KubeOperator Platform
             </div>
-            <div class="login-form">
-              <el-form-item prop="username">
-                <el-input v-model="form.username" :placeholder="$t('login.username')" autofocus />
-              </el-form-item>
-              <el-form-item prop="password">
-                <el-input type="password" v-model="form.password" :placeholder="$t('login.password')" maxlength="30" />
-              </el-form-item>
-              <el-form-item v-if="hasCode">
-                <el-col :span="18">
-                  <el-form-item prop="code">
-                    <el-input v-model="form.code"></el-input>
-                  </el-form-item>
-                </el-col>
-                <el-col :span="6">
-                  <el-form-item>
-                    <el-image style="float: right" :src="captcha.image" @click="createCaptcha"></el-image>
-                  </el-form-item>
-                </el-col>
-              </el-form-item>
+          </div>
+        </template>
+      </div>
+
+      <div class="login-panel">
+        <div class="login-panel__header">
+          <h2 class="login-panel__title">{{ $t("commons.button.login") }}</h2>
+          <p class="login-panel__subtitle">{{ $t("login.welcome") }}</p>
+        </div>
+
+        <el-alert
+          v-if="authError"
+          type="error"
+          :title="authError"
+          show-icon
+          :closable="false"
+          class="login-error-alert"
+        />
+
+        <el-form :model="form" :rules="rules" ref="form" label-position="top" size="medium" class="login-form">
+          <el-form-item :label="$t('login.username')" prop="username">
+            <el-input
+              v-model="form.username"
+              :placeholder="$t('login.username')"
+              prefix-icon="el-icon-user"
+              autocomplete="username"
+              autofocus
+            />
+          </el-form-item>
+
+          <el-form-item :label="$t('login.password')" prop="password">
+            <el-input
+              type="password"
+              v-model="form.password"
+              :placeholder="$t('login.password')"
+              prefix-icon="el-icon-lock"
+              show-password
+              autocomplete="current-password"
+              maxlength="30"
+            />
+          </el-form-item>
+
+          <el-form-item v-if="hasCode" :label="$t('login.captcha')" prop="code">
+            <div class="captcha-row">
+              <el-input v-model="form.code" :placeholder="$t('login.captcha')" />
+              <button
+                type="button"
+                class="captcha-btn"
+                :aria-label="$t('commons.button.refresh')"
+                @click="createCaptcha"
+              >
+                <el-image class="captcha-img" :src="captcha.image" fit="contain"></el-image>
+              </button>
             </div>
-            <div class="login-btn">
-              <el-button type="primary" class="submit" @click="submit('form')" size="default">
-                {{ $t("commons.button.login") }}
-              </el-button>
-            </div>
-            <div class="forget-password">
-              <a style="color: #999999;text-decoration-line: underline" @click="forgetPassword">{{ $t("login.forget_password") }}?</a>
-            </div>
-          </el-form>
-        </el-col>
-        <el-col :span="12">
-          <el-image v-if="loginImage !== ''" class="login-image" :src="loginImage" />
-          <el-image v-else class="login-image" :src="require('@/assets/KobeOperator-login.jpg')" />
-        </el-col>
-      </el-row>
+          </el-form-item>
+
+          <div class="login-actions">
+            <el-button
+              type="primary"
+              class="login-submit"
+              :loading="loading"
+              @click="submit('form')"
+              size="medium"
+            >
+              {{ $t("commons.button.login") }}
+            </el-button>
+          </div>
+
+          <div class="login-secondary">
+            <el-button type="text" class="forget-btn" @click="forgetPassword">
+              {{ $t("login.forget_password") }}?
+            </el-button>
+          </div>
+        </el-form>
+      </div>
     </div>
-    <el-dialog :title="$t('login.reset_password')" :visible.sync="opened" width="30%" v-loading="loadingPage">
-      <el-form :model="forgetForm" :rules="forgetRules" ref="forgetForm" size="default">
-        <el-form-item prop="username">
-          <el-input v-model="forgetForm.username" :placeholder="$t('login.username')" autofocus />
+
+    <el-dialog :title="$t('login.reset_password')" :visible.sync="opened" width="440px" v-loading="loadingPage">
+      <el-form :model="forgetForm" :rules="forgetRules" ref="forgetForm" label-position="top" size="small">
+        <el-form-item :label="$t('login.username')" prop="username">
+          <el-input v-model="forgetForm.username" :placeholder="$t('login.username')" />
         </el-form-item>
-        <el-form-item prop="email">
-          <el-input v-model="forgetForm.email" :placeholder="$t('login.email')" autofocus />
+        <el-form-item :label="$t('login.email')" prop="email">
+          <el-input v-model="forgetForm.email" :placeholder="$t('login.email')" />
         </el-form-item>
       </el-form>
       <span slot="footer" class="dialog-footer">
-        <el-button @click="opened = false">{{ $t("commons.button.cancel") }}</el-button>
-        <el-button type="primary" @click="submitForget('forgetForm')">{{ $t("commons.button.submit") }}</el-button>
+        <el-button size="small" @click="opened = false">{{ $t("commons.button.cancel") }}</el-button>
+        <el-button size="small" type="primary" :loading="loadingPage" @click="submitForget('forgetForm')">
+          {{ $t("commons.button.submit") }}
+        </el-button>
       </span>
     </el-dialog>
   </div>
 </template>
+
 <script>
 import { getCaptcha, resetPassword } from "@/api/auth"
-import store from '@/store'
+import store from "@/store"
 
 export default {
   name: "Login",
   data() {
     return {
       loading: false,
+      authError: "",
       form: {
         username: "",
         password: "",
@@ -124,7 +190,6 @@ export default {
     this.getSystemName()
     this.checkErrorNum()
   },
-
   destroyed() {
     document.removeEventListener("keydown", this.watchEnter)
   },
@@ -143,6 +208,7 @@ export default {
       this.$refs[form].validate((valid) => {
         if (valid) {
           this.loading = true
+          this.authError = ""
           this.form.captchaId = this.captcha.captchaId
           this.$store
             .dispatch("user/login", this.form)
@@ -170,12 +236,14 @@ export default {
     },
     getSystemName() {
       if (store.getters.theme) {
-        this.systemName = store.getters.theme.systemName
-        this.loginImage = store.getters.theme.loginImage
+        this.systemName = store.getters.theme.systemName || "KubeOperator"
+        this.loginImage = store.getters.theme.loginImage || ""
       } else {
         this.$store.dispatch("theme/getThemeInfo").then((data) => {
-          this.systemName = data.systemName
-          this.loginImage = data.loginImage
+          this.systemName = data.systemName || "KubeOperator"
+          this.loginImage = data.loginImage || ""
+        }).catch(() => {
+          this.systemName = "KubeOperator"
         })
       }
     },
@@ -218,6 +286,10 @@ export default {
     },
     handleError(error) {
       this.msg = error
+      const serverMsg = error && error.response && error.response.data && (error.response.data.msg || error.response.data)
+      if (typeof serverMsg === "string" && serverMsg.trim()) {
+        this.authError = serverMsg
+      }
       if (localStorage.getItem("loginErrorNum") != null) {
         const loginErrorNum = Number(localStorage.getItem("loginErrorNum"))
         if (loginErrorNum >= 3) {
@@ -237,129 +309,248 @@ export default {
 <style lang="scss" scoped>
 @import "../../styles/common/variables";
 
-@mixin login-center {
+.login-page {
+  min-height: 100vh;
   display: flex;
-  justify-content: center;
   align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(37, 99, 235, 0.12), transparent 36%),
+    radial-gradient(circle at 88% 82%, rgba(14, 165, 233, 0.10), transparent 38%),
+    #EEF2F6;
 }
 
-.login-background {
-  background-color: $--background-color-base;
-  height: 100%;
-  @include login-center;
-}
-
-.login-container {
-  min-width: 640px;
+.login-shell {
   width: 960px;
-  height: 480px;
-  background-color: #ffffff;
-  box-shadow: 0 5px 5px -3px rgba(0, 0, 0, 0.2), 0 8px 10px 1px rgba(0, 0, 0, 0.14), 0 3px 14px 2px rgba(0, 0, 0, 0.12);
-  @media only screen and (max-width: 1280px) {
-    width: 900px;
-    height: 380px;
+  max-width: 100%;
+  min-height: 540px;
+  display: flex;
+  border-radius: 14px;
+  overflow: hidden;
+  background-color: var(--ko-surface);
+  border: 1px solid var(--ko-border);
+  box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.16);
+}
+
+.login-brand {
+  width: 45%;
+  position: relative;
+  background:
+    radial-gradient(circle at 80% 20%, rgba(59, 130, 246, 0.34), transparent 50%),
+    linear-gradient(155deg, #0F172A 0%, #172554 55%, #1E3A8A 100%);
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+
+  &__inner {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 36px 36px 28px;
   }
 
-  .login-logo {
-    margin-top: 30px;
-    margin-left: 30px;
-    @media only screen and (max-width: 1280px) {
-      margin-top: 20px;
-    }
+  &__logo {
+    height: 34px;
+    width: auto;
+    align-self: flex-start;
+    object-fit: contain;
+  }
 
-    img {
-      height: 45px;
+  &__body {
+    margin: auto 0;
+    padding: 28px 0;
+  }
+
+  &__eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: #93C5FD;
+    margin-bottom: 10px;
+  }
+
+  &__headline {
+    margin: 0 0 14px;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: #FFFFFF;
+  }
+
+  &__desc {
+    margin: 0 0 24px;
+    font-size: 13.5px;
+    line-height: 1.65;
+    color: rgba(226, 232, 240, 0.88);
+  }
+
+  &__points {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: #E2E8F0;
+
+      i {
+        color: #60A5FA;
+        font-size: 15px;
+      }
     }
   }
 
-  .login-title {
-    margin-top: 50px;
-    font-size: 32px;
-    letter-spacing: 0;
-    text-align: center;
-    color: #999999;
+  &__footer {
+    font-size: 12px;
+    color: rgba(148, 163, 184, 0.85);
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+}
 
-    @media only screen and (max-width: 1280px) {
-      margin-top: 20px;
-    }
+.login-custom-image {
+  width: 100%;
+  height: 100%;
+}
+
+.login-panel {
+  flex: 1;
+  padding: 44px 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background-color: var(--ko-surface);
+
+  &__header {
+    margin-bottom: 24px;
   }
 
-  .login-border {
-    height: 2px;
-    margin: 20px auto 20px;
-    position: relative;
-    width: 80px;
-    background: $--color-primary;
-    @media only screen and (max-width: 1280px) {
-      margin: 10px auto 10px;
-    }
+  &__title {
+    margin: 0 0 6px;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--ko-ink-1);
   }
 
-  .login-welcome {
-    margin-top: 10px;
-    font-size: 14px;
-    color: #999999;
-    letter-spacing: 0;
-    line-height: 18px;
-    text-align: center;
-    @media only screen and (max-width: 1280px) {
-      margin-top: 20px;
-    }
+  &__subtitle {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--ko-ink-3);
+  }
+}
+
+.login-error-alert {
+  margin-bottom: 18px;
+}
+
+.login-form {
+  ::v-deep .el-form-item {
+    margin-bottom: 18px;
   }
 
-  .login-form {
-    margin-top: 30px;
-    padding: 0 40px;
-
-    @media only screen and (max-width: 1280px) {
-      margin-top: 10px;
-    }
-
-    & ::v-deep .el-input__inner {
-      border-radius: 0;
-    }
+  ::v-deep .el-form-item__label {
+    padding-bottom: 6px;
+    line-height: 1.4;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ko-ink-2);
   }
 
-  .login-btn {
-    margin-top: 40px;
-    padding: 0 40px;
-    @media only screen and (max-width: 1280px) {
-      margin-top: 20px;
-    }
-
-    .submit {
-      width: 100%;
-      border-radius: 0;
-    }
+  ::v-deep .el-input__inner {
+    height: 40px;
+    line-height: 40px;
   }
+}
 
-  .login-msg {
-    margin-top: 10px;
-    padding: 0 40px;
-    color: $--color-danger;
-    text-align: center;
+.captcha-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.captcha-btn {
+  padding: 2px;
+  border: 1px solid var(--ko-border-strong);
+  border-radius: var(--ko-radius-md);
+  background: var(--ko-surface-subtle);
+  cursor: pointer;
+  height: 40px;
+  width: 112px;
+  flex-shrink: 0;
+  overflow: hidden;
+
+  &:hover {
+    border-color: var(--ko-primary);
   }
+}
 
-  .login-image {
+.captcha-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.login-actions {
+  margin-top: 24px;
+}
+
+.login-submit {
+  width: 100%;
+  height: 42px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.login-secondary {
+  margin-top: 14px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.forget-btn {
+  padding: 4px 0;
+  font-size: 13px;
+  color: var(--ko-ink-3);
+
+  &:hover {
+    color: var(--ko-primary);
+  }
+}
+
+@media only screen and (max-width: 860px) {
+  .login-shell {
+    flex-direction: column;
     width: 480px;
-    height: 480px;
-    @media only screen and (max-width: 1280px) {
-      height: 380px;
-    }
+    min-height: auto;
   }
 
-  .submit {
+  .login-brand {
     width: 100%;
-    border-radius: 0;
+
+    &__inner {
+      padding: 24px 28px;
+    }
+
+    &__body {
+      padding: 16px 0 8px;
+    }
+
+    &__points,
+    &__footer {
+      display: none;
+    }
   }
 
-  .forget-password {
-    margin-top: 40px;
-    padding: 0 40px;
-    float: right;
-    @media only screen and (max-width: 1280px) {
-      margin-top: 20px;
-    }
+  .login-panel {
+    padding: 28px;
   }
 }
 </style>

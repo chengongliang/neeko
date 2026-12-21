@@ -1,7 +1,7 @@
 <template>
-  <layout-content :header="$t('cluster.cluster_detail') + '  -  ' + clusterName" :back-to="{ name: 'ClusterList' }">
-    <div v-loading="loading">
-      <el-menu @select="search" router :default-active="$route.path" mode="horizontal">
+  <layout-content :header="$t('cluster.cluster_detail') + ' · ' + clusterName" :back-to="{ name: 'ClusterList' }">
+    <div v-loading="loading" class="cluster-detail-shell">
+      <el-menu @select="search" router :default-active="$route.path" mode="horizontal" class="detail-nav">
         <el-menu-item :index="'/clusters/detail/'+project+'/'+name+'/overview'">{{$t('cluster.detail.tag.overview')}}</el-menu-item>
         <el-menu-item :index="'/clusters/detail/'+project+'/'+name+'/node'">{{$t('cluster.detail.tag.node')}}</el-menu-item>
         <el-menu-item :index="'/clusters/detail/'+project+'/'+name+'/storage'">{{$t('cluster.detail.tag.storage')}}</el-menu-item>
@@ -14,8 +14,7 @@
         <el-menu-item :index="'/clusters/detail/'+project+'/'+name+'/grade'">{{$t('cluster.detail.tag.grade')}}</el-menu-item>
         <el-menu-item v-show="source !== 'external'" :index="'/clusters/detail/'+project+'/'+name+'/task'">{{$t('cluster.detail.tag.task')}}</el-menu-item>
       </el-menu>
-      <br />
-      <div>
+      <div class="detail-view-body">
         <router-view></router-view>
       </div>
     </div>
@@ -65,5 +64,8 @@ export default {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+.detail-view-body {
+  margin-top: 18px;
+}
 </style>

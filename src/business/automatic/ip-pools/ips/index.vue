@@ -35,20 +35,28 @@
       <el-table-column sortable :label="$t('automatic.ip_pool.status')" prop="status" mix-width="100">
         <template v-slot:default="{ row }">
           <div v-if="row.status ==='IP_AVAILABLE'">
-            <span class="iconfont iconduihao" style="color: #32B350"></span>
-            {{ $t("automatic.ip_pool.ip_available") }}
+            <span class="ko-status-pill is-success">
+              <span class="ko-status-dot" aria-hidden="true"></span>
+              <span>{{ $t("automatic.ip_pool.ip_available") }}</span>
+            </span>
           </div>
           <div v-if="row.status ==='IP_USED'">
-            <span class="iconfont iconin-use" style="color: #FA5D50"></span>
-            {{ $t("automatic.ip_pool.ip_used") }}
+            <span class="ko-status-pill is-running">
+              <span class="ko-status-dot" aria-hidden="true"></span>
+              <span>{{ $t("automatic.ip_pool.ip_used") }}</span>
+            </span>
           </div>
           <div v-if="row.status ==='IP_REACHABLE'">
-            <span class="iconfont iconping" style="color: #FA5D50"></span>
-            {{ $t("automatic.ip_pool.ip_reachable") }}
+            <span class="ko-status-pill is-warning">
+              <span class="ko-status-dot" aria-hidden="true"></span>
+              <span>{{ $t("automatic.ip_pool.ip_reachable") }}</span>
+            </span>
           </div>
           <div v-if="row.status ==='IP_LOCK'">
-            <span class="iconfont iconlock" style="color: #FA5D50"></span>
-            {{ $t("automatic.ip_pool.ip_lock") }}
+            <span class="ko-status-pill is-neutral">
+              <span class="ko-status-dot" aria-hidden="true"></span>
+              <span>{{ $t("automatic.ip_pool.ip_lock") }}</span>
+            </span>
           </div>
         </template>
       </el-table-column>

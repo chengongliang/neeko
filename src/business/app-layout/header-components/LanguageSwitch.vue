@@ -1,22 +1,22 @@
 <template>
   <el-dropdown trigger="click" @command="handleCommand">
-    <span class="el-dropdown-link">
-        <font-awesome-icon class="language-icon ko-color" style="color: #FA5D50;margin-right: 3px"
-                           :icon="['fas', 'globe']"/>
-        <span>{{ languageMap[language] }}</span>
-        <i class="el-icon-arrow-down el-icon--right"></i>
-    </span>
+    <button type="button" class="header-trigger">
+      <font-awesome-icon class="header-trigger__icon" :icon="['fas', 'globe']" aria-hidden="true"/>
+      <span>{{ languageMap[language] }}</span>
+      <i class="el-icon-arrow-down header-trigger__caret" aria-hidden="true"></i>
+    </button>
     <el-dropdown-menu slot="dropdown">
       <el-dropdown-item v-for="(value, key) in languageMap" :key="key" :index="key" :command="key">
-        <span>{{ value }}</span>
-        <i class="el-icon-check" v-if="key === language"/>
+        <span class="lang-option">
+          <span>{{ value }}</span>
+          <i class="el-icon-check lang-option__check" v-if="key === language"/>
+        </span>
       </el-dropdown-item>
     </el-dropdown-menu>
   </el-dropdown>
 </template>
 
 <script>
-
 export default {
   name: "LanguageSwitch",
   data () {
@@ -37,7 +37,7 @@ export default {
       localStorage.setItem("language", lang)
       location.reload();
       this.$store.dispatch("user/setLanguage", lang).then(() => {
-        // do something
+        // persisted
       })
     },
     handleCommand (command) {
@@ -57,23 +57,51 @@ export default {
 }
 </script>
 
-<style lang="scss">
-  @import "~@/styles/business/header-menu.scss";
+<style lang="scss" scoped>
+@import "~@/styles/business/header-menu.scss";
 
-  .header-menu {
-    .language-icon {
-      width: 24px;
-    }
+.header-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--ko-radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ko-ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background-color: var(--ko-surface-subtle);
+    color: var(--ko-ink-1);
   }
 
-  .el-dropdown-link {
-    cursor: pointer;
+  &__icon {
+    color: var(--ko-ink-3);
+    font-size: 14px;
   }
 
-  .header-menu-popper {
-    .el-icon-check {
-      margin-left: 10px;
-      color: $--color-primary;
-    }
+  &__caret {
+    font-size: 11px;
+    color: var(--ko-ink-3);
   }
+}
+
+.lang-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 110px;
+
+  &__check {
+    color: var(--ko-primary);
+    font-weight: 600;
+  }
+}
 </style>

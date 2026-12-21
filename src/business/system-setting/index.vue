@@ -9,8 +9,9 @@
       <el-menu-item :index="'/setting/message'">{{$t('setting.message')}}</el-menu-item>
       <el-menu-item :index="'/setting/license'">{{$t('setting.license')}}</el-menu-item>
     </el-menu>
-    <br/>
-    <router-view></router-view>
+    <div style="margin-top: 18px">
+      <router-view></router-view>
+    </div>
   </layout-content>
 </template>
 

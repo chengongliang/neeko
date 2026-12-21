@@ -1,151 +1,192 @@
 <template>
   <layout-content :header="$t('cluster.cluster')">
-    <complex-table ref="clusterData" :row-key="getRowKeys" :selects.sync="clusterSelection" @selection-change="selectChange" :search-config="searchConfig" :data="data" :pagination-config="paginationConfig" @search="search" v-loading="loading">
+    <complex-table
+      ref="clusterData"
+      :row-key="getRowKeys"
+      :selects.sync="clusterSelection"
+      @selection-change="selectChange"
+      :search-config="searchConfig"
+      :data="data"
+      :pagination-config="paginationConfig"
+      @search="search"
+      v-loading="loading"
+    >
       <template #header>
-        <el-button-group>
-          <el-button size="small" @click="onCreate()" v-permission="['ADMIN','PROJECT_MANAGER']">
+        <div class="cluster-toolbar">
+          <el-button
+            type="primary"
+            size="small"
+            icon="el-icon-plus"
+            @click="onCreate()"
+            v-permission="['ADMIN','PROJECT_MANAGER']"
+          >
             {{ $t("commons.button.create") }}
           </el-button>
-          <el-button size="small" @click="onImport()" v-permission="['ADMIN','PROJECT_MANAGER']">
+          <el-button
+            size="small"
+            icon="el-icon-download"
+            @click="onImport()"
+            v-permission="['ADMIN','PROJECT_MANAGER']"
+          >
             {{ $t("commons.button.import") }}
           </el-button>
-          <el-button size="small" :disabled="clusterSelection.length !== 1 || isDeleteButtonDisable" @click="onUpgrade()">
-            {{ $t("commons.button.upgrade") }}
-          </el-button>
-          <el-button size="small" :disabled="clusterSelection.length !== 1 || isDeleteButtonDisable" @click="onHealthCheck()">
-            {{ $t("commons.button.check") }}
-          </el-button>
-        </el-button-group>
+          <el-button-group class="cluster-toolbar__context">
+            <el-button
+              size="small"
+              icon="el-icon-upload2"
+              :disabled="clusterSelection.length !== 1 || isDeleteButtonDisable"
+              @click="onUpgrade()"
+            >
+              {{ $t("commons.button.upgrade") }}
+            </el-button>
+            <el-button
+              size="small"
+              icon="el-icon-data-line"
+              :disabled="clusterSelection.length !== 1 || isDeleteButtonDisable"
+              @click="onHealthCheck()"
+            >
+              {{ $t("commons.button.check") }}
+            </el-button>
+          </el-button-group>
+        </div>
       </template>
 
-      <el-table-column type="selection" :reserve-selection="true" fix></el-table-column>
-      <el-table-column sortable :label="$t('commons.table.name')" min-width="100" prop="name" fix>
+      <el-table-column type="selection" :reserve-selection="true" width="44" fix></el-table-column>
+      <el-table-column sortable :label="$t('commons.table.name')" min-width="115" prop="name" show-overflow-tooltip fix>
         <template v-slot:default="{row}">
-          <el-link v-if="row.status === 'Running'" type="info" @click="goForDetail(row)">{{ row.name }}</el-link>
-          <span v-if="row.status !== 'Running'">{{ row.name }}</span>
+          <el-link v-if="row.status === 'Running'" type="info" class="cluster-name-link" @click="goForDetail(row)">
+            {{ row.name }}
+          </el-link>
+          <span v-else class="cluster-name-text">{{ row.name }}</span>
         </template>
       </el-table-column>
-      <el-table-column sortable :label="$t('cluster.project')" v-if="isAdmin" min-width="100" prop="projectName" fix />
-      <el-table-column sortable :label="$t('cluster.version')" min-width="75" prop="version" fix />
-      <el-table-column sortable :label="$t('cluster.node_size')" min-width="70" prop="nodeSize" />
-      <el-table-column sortable :label="$t('commons.table.status')" min-width="100" prop="status">
+      <el-table-column sortable :label="$t('cluster.project')" v-if="isAdmin" min-width="88" prop="projectName" show-overflow-tooltip fix />
+      <el-table-column sortable :label="$t('cluster.version')" width="126" prop="version" fix>
         <template v-slot:default="{row}">
-          <div v-if="row.status ==='Running'">
-            <span class="iconfont iconduihao" style="color: #32B350"></span>
-            {{ $t("commons.status.running") }}
-          </div>
-          <div v-if="row.status === 'Failed'">
-            <span class="iconfont iconerror" style="color: #FA4147"></span> &nbsp; &nbsp; &nbsp;
-            <el-link type="info" @click="getStatus(row)">{{ $t("commons.status.failed") }}</el-link>
-          </div>
-          <div v-if="row.status === 'Initializing'">
-            <i class="el-icon-loading" />&nbsp; &nbsp; &nbsp;
-            <el-link type="info" @click="getStatus(row)"> {{ $t("commons.status.initializing") }}</el-link>
-          </div>
-          <div v-if="row.status === 'Upgrading' ">
-            <i class="el-icon-loading" /> &nbsp; &nbsp; &nbsp;
-            <el-link @click="getStatus(row)" type="info"> {{ $t("commons.status.upgrading") }}</el-link>
-          </div>
-          <div v-if="row.status === 'Terminating' && row.provider==='bareMetal' ">
-            <i class="el-icon-loading" /> &nbsp; &nbsp; &nbsp;
-            <el-link type="info" @click="getStatus(row)">{{ $t("commons.status.terminating") }}</el-link>
-          </div>
-          <div v-if="row.status === 'Terminating' && row.provider!=='bareMetal' ">
-            <i class="el-icon-loading" /> &nbsp; &nbsp; &nbsp;
-            <span>{{ $t("commons.status.terminating") }} </span>
-          </div>
-          <div v-if="row.status === 'Creating'">
-            <i class="el-icon-loading" />{{ $t("commons.status.creating") }}
-          </div>
-          <div v-if="row.status === 'Waiting'">
-            <i class="el-icon-loading" />{{ $t("commons.status.waiting") }}
-          </div>
-          <div v-if="row.status === 'NotReady'">
-            <span class="iconfont iconerror" style="color: #FA4147"></span> &nbsp; &nbsp; &nbsp;
-            <el-link type="info" @click="getStatus(row)">{{ $t("commons.status.not_ready") }}</el-link>
-          </div>
+          <span class="ko-mono version-badge">{{ row.version }}</span>
         </template>
       </el-table-column>
-      <el-table-column width="140px" sortable :label="$t('commons.table.create_time')" prop="createdAt">
+      <el-table-column sortable :label="$t('cluster.node_size')" width="80" prop="nodeSize">
         <template v-slot:default="{row}">
-          {{ row.createdAt | datetimeFormat }}
+          <span class="ko-mono">{{ row.nodeSize }}</span>
         </template>
       </el-table-column>
-      <el-table-column width="120px" fix>
+      <el-table-column sortable :label="$t('commons.table.status')" width="112" prop="status">
         <template v-slot:default="{row}">
-          <el-button style="font-weight: bold;" :disabled="row.status !== 'Running'" type="primary" size="mini" @click="getDashboardUrl(row)">Dashboard</el-button>
+          <ko-status :status="row.status" :other="row.provider" @detail="getStatus(row)" />
         </template>
       </el-table-column>
-      <fu-table-operations :buttons="buttons" :label="$t('commons.table.action')" fix />
+      <el-table-column width="154px" sortable :label="$t('commons.table.create_time')" prop="createdAt">
+        <template v-slot:default="{row}">
+          <span class="ko-mono time-cell">{{ row.createdAt | datetimeFormat }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column width="106px" fix>
+        <template v-slot:default="{row}">
+          <el-button
+            :disabled="row.status !== 'Running'"
+            type="primary"
+            plain
+            size="mini"
+            icon="el-icon-monitor"
+            @click="getDashboardUrl(row)"
+          >
+            Dashboard
+          </el-button>
+        </template>
+      </el-table-column>
+      <fu-table-operations width="122" :buttons="buttons" :label="$t('commons.table.action')" fix />
     </complex-table>
 
-    <el-dialog @close="searchForPolling()" :title="$t('task.condition_detail')" destroy-on-close width="70%" :visible.sync="dialogLogVisible">
-      <ko-logs :key="isRefresh" :operation="operationType" :clusterName="clusterName" :errMsg="errMsg" @retry="onRetry" @cancle="dialogLogVisible = false" />
+    <el-dialog
+      @close="searchForPolling()"
+      :title="$t('task.condition_detail')"
+      destroy-on-close
+      width="720px"
+      :visible.sync="dialogLogVisible"
+    >
+      <ko-logs
+        :key="isRefresh"
+        :operation="operationType"
+        :clusterName="clusterName"
+        :errMsg="errMsg"
+        @retry="onRetry"
+        @cancle="dialogLogVisible = false"
+      />
     </el-dialog>
 
-    <el-dialog :title="$t('cluster.delete.delete_cluster')" width="30%" :visible.sync="dialogDeleteVisible">
-      <el-form ref="delForm" :model="delForm" :rules="rules">
-        <div v-if="isUninstallShow">
+    <el-dialog :title="$t('cluster.delete.delete_cluster')" width="480px" :visible.sync="dialogDeleteVisible">
+      <el-alert
+        type="error"
+        :closable="false"
+        show-icon
+        :title="$t('cluster.delete.delete_cluster_help', [deleteName])"
+        class="delete-alert"
+      />
+      <el-form ref="delForm" :model="delForm" :rules="rules" label-position="top">
+        <div v-if="isUninstallShow" class="delete-option">
           <el-checkbox @change="isForce = false" v-model="isUninstall">{{ $t('cluster.delete.is_uninstall') }}</el-checkbox>
-          <div style="margin-top: 5px; margin-bottom: 20px"><span class="input-help">{{ $t('cluster.delete.sure_uninstall') }}</span></div>
+          <div class="input-help">{{ $t('cluster.delete.sure_uninstall') }}</div>
         </div>
 
-        <div v-if="isForceShow">
+        <div v-if="isForceShow" class="delete-option">
           <el-checkbox :disabled="isUninstallShow && !isUninstall" v-model="isForce">{{ $t('cluster.delete.is_force') }}</el-checkbox>
-          <div style="margin-top: 5px"><span class="input-help">{{ $t('cluster.delete.force_delete') }}</span></div>
+          <div class="input-help">{{ $t('cluster.delete.force_delete') }}</div>
         </div>
 
-        <div style="margin-top: 20px;font-weight: 500;"><span>{{ $t('cluster.delete.delete_cluster_help', [deleteName]) }}</span></div>
-        <el-form-item style="margin-top: 5px" prop="inputName">
-          <el-input v-model="delForm.inputName" :placeholder="$t('cluster.delete.submit_delete_input', [deleteName])" clearable></el-input>
+        <el-form-item class="delete-confirm-item" :label="$t('cluster.delete.submit_delete_input', [deleteName])" prop="inputName">
+          <el-input v-model="delForm.inputName" :placeholder="deleteName" clearable></el-input>
         </el-form-item>
       </el-form>
       <div slot="footer" class="dialog-footer">
         <el-button size="small" @click="dialogDeleteVisible = false">{{ $t("commons.button.cancel") }}</el-button>
-        <el-button size="small" :disabled="delForm.inputName !== deleteName" @click="submitDelete()" v-preventReClick>
-          {{ $t("commons.button.submit") }}
+        <el-button size="small" type="danger" :disabled="delForm.inputName !== deleteName" @click="submitDelete()" v-preventReClick>
+          {{ $t("commons.button.delete") }}
         </el-button>
       </div>
     </el-dialog>
 
-    <el-dialog :title="$t('cluster.health_check.health_check')" width="50%" :visible.sync="dialogCheckVisible" :close-on-click-modal="false">
-      <div align="center" style="margin-top: 15px">
-        <el-table v-loading="checkLoading" :data="checkData.hooks" v-if="!isRecover" border style="width: 90%">
-          <el-table-column prop="name" :label="$t('commons.table.name')">
+    <el-dialog :title="$t('cluster.health_check.health_check')" width="680px" :visible.sync="dialogCheckVisible" :close-on-click-modal="false">
+      <div v-loading="checkLoading">
+        <el-table :data="checkData.hooks" v-if="!isRecover" border size="small" style="width: 100%">
+          <el-table-column prop="name" :label="$t('commons.table.name')" width="180">
             <template v-slot:default="{row}">
-              {{ $t('cluster.health_check.' + row.name) }}
+              {{ $tk('cluster.health_check.' + row.name) }}
             </template>
           </el-table-column>
-          <el-table-column prop="level" :label="$t('commons.table.status')">
+          <el-table-column prop="level" :label="$t('commons.table.status')" width="120">
             <template v-slot:default="{row}">
-              {{ $t('cluster.health_check.' + row.level) }}
+              <span :class="['ko-status-pill', healthLevelTone(row.level)]">
+                <span class="ko-status-dot" aria-hidden="true"></span>
+                <span>{{ $tk('cluster.health_check.' + row.level) }}</span>
+              </span>
             </template>
           </el-table-column>
           <el-table-column prop="msg" :label="$t('cluster.health_check.message')" />
         </el-table>
-      </div>
-      <div align="center" style="margin-top: 15px">
-        <el-table v-loading="checkLoading" :data="recoverItems" v-if="isRecover" border style="width: 90%">
+
+        <el-table :data="recoverItems" v-if="isRecover" border size="small" style="width: 100%">
           <el-table-column prop="name" :label="$t('commons.table.name')">
             <template v-slot:default="{row}">
-              {{ $t('cluster.health_check.' + row.name) }}
+              {{ $tk('cluster.health_check.' + row.name) }}
             </template>
           </el-table-column>
           <el-table-column prop="method" :label="$t('cluster.health_check.method')">
             <template v-slot:default="{row}">
-              {{ $t('cluster.health_check.' + row.method) }}
+              {{ $tk('cluster.health_check.' + row.method) }}
             </template>
           </el-table-column>
           <el-table-column prop="result" :label="$t('cluster.health_check.result')">
             <template v-slot:default="{row}">
-              {{ $t('cluster.health_check.' + row.result) }}
+              {{ $tk('cluster.health_check.' + row.result) }}
             </template>
           </el-table-column>
           <el-table-column prop="msg" :label="$t('cluster.health_check.message')" />
         </el-table>
       </div>
       <div slot="footer" class="dialog-footer">
-        <el-button size="small" v-if="checkData.level=='STATUS_ERROR'" @click="onRecover()" v-preventReClick>
+        <el-button size="small" @click="dialogCheckVisible = false">{{ $t("commons.button.close") }}</el-button>
+        <el-button size="small" type="primary" v-if="checkData.level === 'STATUS_ERROR'" @click="onRecover()" v-preventReClick>
           {{ $t("cluster.health_check.recover") }}
         </el-button>
       </div>
@@ -156,6 +197,7 @@
 <script>
 import LayoutContent from "@/components/layout/LayoutContent"
 import ComplexTable from "@/components/complex-table"
+import KoStatus from "@/components/ko-status"
 import { initCluster, upgradeCluster, migrateClusterRuntime, deleteCluster, healthCheck, clusterRecover, searchClusters } from "@/api/cluster"
 import KoLogs from "@/components/ko-logs/index.vue"
 import { listRegistryAll } from "@/api/system-setting"
@@ -166,7 +208,7 @@ import { openLoggerWithName } from "@/api/cluster/tasks"
 
 export default {
   name: "ClusterList",
-  components: { ComplexTable, LayoutContent, KoLogs },
+  components: { ComplexTable, LayoutContent, KoLogs, KoStatus },
   data() {
     return {
       buttons: [
@@ -215,19 +257,16 @@ export default {
       clusterSelection: [],
       data: [],
 
-      // cluster health check
       dialogCheckVisible: false,
       checkLoading: true,
       isRecover: false,
       recoverItems: [],
       checkData: {},
 
-      // cluster logs
       dialogLogVisible: false,
       operationType: "",
       isRefresh: false,
 
-      // cluster delete
       isForce: false,
       isUninstall: false,
       isForceShow: false,
@@ -259,6 +298,12 @@ export default {
     }
   },
   methods: {
+    healthLevelTone(level) {
+      if (level === "STATUS_OK") return "is-success"
+      if (level === "STATUS_ERROR") return "is-danger"
+      if (level === "STATUS_WARN") return "is-warning"
+      return "is-neutral"
+    },
     getDashboardUrl(row) {
       jumpTo(row.projectName, row.name).then((data) => {
         window.open(data.url, "_blank")
@@ -397,7 +442,6 @@ export default {
       })
     },
 
-    // cluster health check
     onHealthCheck(row) {
       this.checkData = {}
       if (!row) {
@@ -480,10 +524,53 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.dialog {
-  ::v-deep .el-scrollbar__wrap {
-    height: 100%;
-    overflow-x: hidden;
+.cluster-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  &__context {
+    margin-left: 4px;
   }
+}
+
+.cluster-name-link {
+  font-weight: 600;
+}
+
+.cluster-name-text {
+  font-weight: 500;
+  color: var(--ko-ink-2);
+}
+
+.version-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--ko-radius-sm);
+  background-color: var(--ko-surface-subtle);
+  border: 1px solid var(--ko-border);
+  font-size: 12px;
+  color: var(--ko-ink-1);
+  white-space: nowrap;
+}
+
+.time-cell {
+  font-size: 11.5px;
+  color: var(--ko-ink-3);
+  white-space: nowrap;
+}
+
+.delete-alert {
+  margin-bottom: 16px;
+}
+
+.delete-option {
+  margin-bottom: 14px;
+}
+
+.delete-confirm-item {
+  margin-top: 16px;
+  margin-bottom: 0;
 }
 </style>

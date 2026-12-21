@@ -2,10 +2,10 @@
   <layout-content :header="$t('host.host')">
     <complex-table :data="data" :hiddenColums="true" ref="hostData" :row-key="getRowKeys" @selection-change="selectChange" :pagination-config="paginationConfig" @search="search" :selects.sync="hostSelections" v-loading="loading" :search-config="searchConfig">
       <template #header>
-        <div>
+        <div class="host-toolbar">
+          <el-button type="primary" size="small" icon="el-icon-plus" @click="create()" v-permission="['ADMIN']">{{ $t("commons.button.create") }}</el-button>
+          <el-button size="small" icon="el-icon-upload2" @click="onImport()" v-permission="['ADMIN']">{{ $t("commons.button.import") }}</el-button>
           <el-button-group v-permission="['ADMIN']">
-            <el-button size="small" @click="create()">{{ $t("commons.button.create") }}</el-button>
-            <el-button size="small" @click="onImport()">{{ $t("commons.button.import") }}</el-button>
             <el-button size="small" @click="onGrant()">{{ $t("commons.button.authorize") }}</el-button>
             <el-button :disabled="isDeleteButtonDisable" size="small" @click="sync()">{{ $t("commons.button.sync") }}</el-button>
             <el-button :disabled="isDeleteButtonDisable" size="small" @click="onDelete()">
@@ -17,43 +17,43 @@
               {{ $t("host.batch") }}<i class="el-icon-arrow-down el-icon--right"></i>
             </el-button>
             <el-dropdown-menu slot="dropdown">
-              <el-dropdown-item style="width: 60px" command="port">{{ $t("host.port") }}</el-dropdown-item>
-              <el-dropdown-item style="width: 60px" command="credential">{{ $t("host.credential") }}</el-dropdown-item>
+              <el-dropdown-item command="port">{{ $t("host.port") }}</el-dropdown-item>
+              <el-dropdown-item command="credential">{{ $t("host.credential") }}</el-dropdown-item>
             </el-dropdown-menu>
           </el-dropdown>
         </div>
       </template>
-      <el-table-column type="selection" :reserve-selection="true" fix></el-table-column>
-      <el-table-column sortable :label="$t('commons.table.name')" prop="name" show-overflow-tooltip min-width="120" fix>
+      <el-table-column type="selection" :reserve-selection="true" width="46" fix></el-table-column>
+      <el-table-column sortable :label="$t('commons.table.name')" prop="name" show-overflow-tooltip min-width="110" fix>
         <template v-slot:default="{row}">
-          <el-link v-if="row.status === 'Running'" style="font-size: 12px" type="info" @click="getDetailInfo(row)">{{ row.name }}</el-link>
+          <el-link v-if="row.status === 'Running'" style="font-size: 13px" type="info" @click="getDetailInfo(row)">{{ row.name }}</el-link>
           <span v-if="row.status !== 'Running'">{{ row.name }}</span>
         </template>
       </el-table-column>
-      <el-table-column sortable :label="$t('project.project')" v-if="isAdmin" show-overflow-tooltip min-width="120" prop="projectName" />
-      <el-table-column sortable :label="$t('route.cluster')" show-overflow-tooltip min-width="100" prop="clusterName" />
-      <el-table-column sortable :label="$t('host.ip')" min-width="150px" prop="ip">
+      <el-table-column sortable :label="$t('project.project')" v-if="isAdmin" show-overflow-tooltip min-width="92" prop="projectName" />
+      <el-table-column sortable :label="$t('route.cluster')" show-overflow-tooltip min-width="96" prop="clusterName" />
+      <el-table-column sortable :label="$t('host.ip')" min-width="114px" prop="ip">
         <template v-slot:default="{row}">
-          <div v-if="row.flexIp === ''">
+          <div v-if="row.flexIp === ''" class="ko-mono">
             <span>{{ row.ip }}</span>
           </div>
-          <div v-else>
+          <div v-else class="ko-mono">
             <div><span>{{ row.flexIp }} {{ $t('host.public' )}}</span></div>
             <div><span>{{ row.ip }} {{ $t('host.private' )}}</span></div>
           </div>
         </template>
       </el-table-column>
       <el-table-column sortable :label="$t('host.credential_name')" show-overflow-tooltip :show="false" min-width="100" prop="credentialName" />
-      <el-table-column sortable :label="$t('host.config')" width="95px" prop="cpuCore">
+      <el-table-column sortable :label="$t('host.config')" width="102px" prop="cpuCore">
         <template v-slot:default="{row}">
-          <div>{{ row.cpuCore }} Core</div>
-          <div>{{ row.memory }} {{ $t('host.mb') }}</div>
-          <div v-if="row.gpuNum !== 0">GPU: {{ row.gpuNum }}</div>
+          <div class="ko-mono">{{ row.cpuCore }} Core</div>
+          <div class="ko-mono">{{ row.memory }} {{ $t('host.mb') }}</div>
+          <div v-if="row.gpuNum !== 0" class="ko-mono">GPU: {{ row.gpuNum }}</div>
         </template>
       </el-table-column>
-      <el-table-column sortable prop="os" :label="$t('host.os')" show-overflow-tooltip min-width="120px">
+      <el-table-column sortable prop="os" :label="$t('host.os')" show-overflow-tooltip min-width="112px">
         <template v-slot:default="{row}">
-          <div style="margin-left: 20px">{{ row.architecture }}</div>
+          <div style="font-size: 11.5px; color: var(--ko-ink-3)" class="ko-mono">{{ row.architecture }}</div>
           <svg v-if="row.os === 'CentOS'" class="icon" aria-hidden="true">
             <use xlink:href="#iconziyuan"></use>
           </svg>
@@ -72,7 +72,7 @@
           <span> {{ row.os }} {{ row['osVersion'] }}</span>
         </template>
       </el-table-column>
-      <el-table-column sortable prop="status" :label="$t('commons.table.status')" min-width="90px">
+      <el-table-column sortable prop="status" :label="$t('commons.table.status')" min-width="96px">
         <template v-slot:default="{row}">
           <ko-status :status="row.status" other="host" @detail="getErrorInfo(row)"></ko-status>
         </template>
@@ -83,7 +83,7 @@
         </template>
       </el-table-column>
 
-      <fu-table-operations v-if="isAdmin" fixed="right" :buttons="buttons" :label="$t('commons.table.action')" fix />
+      <fu-table-operations v-if="isAdmin" width="118" :buttons="buttons" :label="$t('commons.table.action')" fix />
     </complex-table>
 
     <el-dialog :title="$t('commons.button.sync')" width="30%" :visible.sync="dialogSyncVisible">
@@ -525,6 +525,13 @@ export default {
 </script>
 
 <style scoped>
+.host-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .hDivider {
   margin: 8px 0;
 }

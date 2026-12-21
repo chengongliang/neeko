@@ -1,258 +1,349 @@
 <template>
   <layout-content :header="$t('commons.button.upgrade')" :back-to="{ name: 'ClusterList' }">
-    <el-row>
-      <el-col :span="2"><br /></el-col>
-      <el-col :span="18">
-        <div class="grid-content bg-purple-light">
-          <el-alert
-            v-if="isDockerRuntime"
-            :type="preflightResult && preflightResult.needRuntimeMigrate ? 'error' : 'warning'"
-            :closable="false"
-            show-icon
-            style="margin-bottom: 18px"
+    <div class="upgrade-page">
+      <!-- Cluster Context Summary Bar -->
+      <div class="upgrade-summary">
+        <div class="summary-item">
+          <span class="summary-item__label">{{ $t("cluster.cluster") }}</span>
+          <span class="summary-item__value ko-mono">{{ currentCluster.name || "-" }}</span>
+        </div>
+        <div class="summary-divider" aria-hidden="true"></div>
+        <div class="summary-item">
+          <span class="summary-item__label">{{ $t("cluster.upgrade.current_version") }}</span>
+          <el-tag size="small" class="ko-mono">{{ currentCluster.version || "-" }}</el-tag>
+        </div>
+        <div class="summary-divider" aria-hidden="true"></div>
+        <div class="summary-item" v-if="currentCluster.specRuntime && currentCluster.specRuntime.runtimeType">
+          <span class="summary-item__label">{{ $t("cluster.creation.runtime_type") }}</span>
+          <el-tag
+            size="small"
+            :type="isDockerRuntime ? 'warning' : 'info'"
+            class="ko-mono"
           >
-            <template slot="title">
-              {{ $t("cluster.upgrade.docker_runtime_notice_title") }}
-            </template>
-            <div style="margin-top: 4px">
-              <span>{{ $t("cluster.upgrade.docker_runtime_notice_desc") }}</span>
-              <el-button
-                size="mini"
-                type="warning"
-                style="margin-left: 12px"
-                @click="openMigrateDialog"
-              >
-                {{ $t("cluster.upgrade.migrate_to_containerd") }}
-              </el-button>
-            </div>
-          </el-alert>
+            {{ currentCluster.specRuntime.runtimeType }}
+          </el-tag>
+        </div>
+        <div class="summary-divider" v-if="latestSupportedVersion" aria-hidden="true"></div>
+        <div class="summary-item" v-if="latestSupportedVersion">
+          <span class="summary-item__label">{{ $t("cluster.upgrade.roadmap_latest_tag") }}</span>
+          <el-tag size="small" type="success" class="ko-mono">{{ latestSupportedVersion }}</el-tag>
+        </div>
+      </div>
 
-          <el-alert
-            v-if="preflightResult && preflightResult.needCgroupV2"
-            :type="form.allowCgroupV1 ? 'warning' : 'error'"
-            :closable="false"
-            show-icon
-            style="margin-bottom: 18px"
+      <!-- Critical Prerequisite / Compatibility Banners -->
+      <el-alert
+        v-if="isDockerRuntime"
+        :type="preflightResult && preflightResult.needRuntimeMigrate ? 'error' : 'warning'"
+        :closable="false"
+        show-icon
+        class="upgrade-banner"
+      >
+        <template slot="title">
+          {{ $t("cluster.upgrade.docker_runtime_notice_title") }}
+        </template>
+        <div class="banner-body">
+          <span>{{ $t("cluster.upgrade.docker_runtime_notice_desc") }}</span>
+          <el-button
+            size="mini"
+            :type="preflightResult && preflightResult.needRuntimeMigrate ? 'danger' : 'warning'"
+            @click="openMigrateDialog"
           >
-            <template slot="title">
-              {{ $t("cluster.upgrade.cgroup_v2_notice_title") }}
-            </template>
-            <div style="margin-top: 4px">
-              <span>{{ $t("cluster.upgrade.cgroup_v2_notice_desc") }}</span>
+            {{ $t("cluster.upgrade.migrate_to_containerd") }}
+          </el-button>
+        </div>
+      </el-alert>
+
+      <el-alert
+        v-if="preflightResult && preflightResult.needCgroupV2"
+        :type="form.allowCgroupV1 ? 'warning' : 'error'"
+        :closable="false"
+        show-icon
+        class="upgrade-banner"
+      >
+        <template slot="title">
+          {{ $t("cluster.upgrade.cgroup_v2_notice_title") }}
+        </template>
+        <div class="banner-body">
+          <span>{{ $t("cluster.upgrade.cgroup_v2_notice_desc") }}</span>
+        </div>
+      </el-alert>
+
+      <el-form :model="form" ref="form" :rules="rules" label-position="top" class="upgrade-form">
+        <!-- Section 1: Version Selection & Component Diff -->
+        <section class="upgrade-section">
+          <div class="section-header">
+            <h3 class="section-title">{{ $t("cluster.upgrade.upgrade_version") }}</h3>
+          </div>
+
+          <el-form-item :label="$t('cluster.version')" prop="version" class="version-select-item">
+            <el-select
+              style="width: 100%; max-width: 460px"
+              @change="changeUpgradeVersions"
+              v-model="form.version"
+              :placeholder="$t('commons.validate.select')"
+              clearable
+            >
+              <el-option v-for="item of upgradeVersions" :key="item" :value="item" :label="item">
+                <span class="ko-mono">{{ item }}</span>
+              </el-option>
+            </el-select>
+            <div class="input-help">
+              {{ upgradeVersions.length === 0 ? $t("cluster.upgrade.upgrade_help") : $t("cluster.upgrade.minor_step_help") }}
             </div>
-          </el-alert>
+          </el-form-item>
 
-          <el-form :model="form" ref="form" :rules="rules" label-width="150px">
-            <el-form-item :label="$t('cluster.upgrade.current_version')">
-              <el-tag size="medium">{{ currentCluster.version || "-" }}</el-tag>
-              <el-tag size="medium" type="info" style="margin-left: 8px" v-if="currentCluster.specRuntime && currentCluster.specRuntime.runtimeType">
-                {{ $t("cluster.creation.runtime_type") }}: {{ currentCluster.specRuntime.runtimeType }}
-              </el-tag>
-              <el-tag size="medium" type="success" style="margin-left: 8px" v-if="latestSupportedVersion">
-                {{ $t("cluster.upgrade.roadmap_latest_tag") }}: {{ latestSupportedVersion }}
-              </el-tag>
-            </el-form-item>
+          <div v-if="componentDiffRows.length > 0" class="diff-block">
+            <div class="sub-label">{{ $t("cluster.upgrade.component_changes") }}</div>
+            <table class="myTable diff-table">
+              <thead>
+                <tr>
+                  <th style="width: 30%">{{ $t("commons.table.name") }}</th>
+                  <th style="width: 35%">{{ $t("cluster.upgrade.current_version") }}</th>
+                  <th style="width: 35%">{{ $t("cluster.upgrade.upgrade_version") }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in componentDiffRows" :key="row.name">
+                  <td class="diff-comp-name">{{ row.name }}</td>
+                  <td class="ko-mono diff-old">{{ row.from || "-" }}</td>
+                  <td class="ko-mono diff-new" :class="{ 'is-removed': row.removed }">
+                    <i class="el-icon-right diff-arrow" aria-hidden="true"></i>
+                    <span>{{ row.to }}</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
 
-            <el-form-item :label="$t('cluster.upgrade.roadmap_title')" v-if="roadmapSteps.length > 0">
-              <div v-if="roadmapSteps.length === 1 && roadmapSteps[0].isCurrent">
-                <el-tag type="success" size="small">{{ $t("cluster.upgrade.roadmap_already_latest") }}</el-tag>
-              </div>
-              <el-collapse v-else v-model="roadmapCollapse">
-                <el-collapse-item name="roadmap">
-                  <template slot="title">
-                    <span>
+          <!-- Upgrade Roadmap to Latest -->
+          <div v-if="roadmapSteps.length > 0" class="roadmap-block">
+            <div v-if="roadmapSteps.length === 1 && roadmapSteps[0].isCurrent" class="roadmap-latest">
+              <span class="ko-status-pill is-success">
+                <span class="ko-status-dot" aria-hidden="true"></span>
+                <span>{{ $t("cluster.upgrade.roadmap_already_latest") }}</span>
+              </span>
+            </div>
+            <el-collapse v-else v-model="roadmapCollapse" class="roadmap-collapse">
+              <el-collapse-item name="roadmap">
+                <template slot="title">
+                  <div class="roadmap-title-row">
+                    <span class="roadmap-title-row__name">{{ $t("cluster.upgrade.roadmap_title") }}</span>
+                    <span class="roadmap-title-row__path ko-mono">
                       {{ currentCluster.version }} &rarr; {{ latestSupportedVersion }}
-                      ({{ roadmapSteps.length - 1 }} {{ roadmapSteps.length - 1 === 1 ? "step" : "steps" }})
                     </span>
-                  </template>
-                  <el-table :data="roadmapSteps" border size="mini" style="width: 100%">
-                    <el-table-column :label="$t('cluster.version')" width="195">
-                      <template v-slot:default="{ row }">
-                        <span>{{ row.version }}</span>
-                        <el-tag v-if="row.isCurrent" size="mini" style="margin-left: 6px">{{ $t("cluster.upgrade.roadmap_step_current") }}</el-tag>
-                        <el-tag v-else-if="row.isNext" size="mini" type="success" style="margin-left: 6px">{{ $t("cluster.upgrade.roadmap_step_next") }}</el-tag>
-                      </template>
-                    </el-table-column>
-                    <el-table-column :label="$t('commons.table.status')" width="88">
-                      <template v-slot:default="{ row }">
-                        <el-tag v-if="!row.isCurrent" :type="row.isActive ? 'success' : 'info'" size="mini">
-                          {{ row.isActive ? $t("cluster.upgrade.roadmap_step_active") : $t("cluster.upgrade.roadmap_step_inactive") }}
-                        </el-tag>
-                        <span v-else>-</span>
-                      </template>
-                    </el-table-column>
-                    <el-table-column :label="$t('cluster.upgrade.roadmap_components')" width="230">
-                      <template v-slot:default="{ row }">
-                        <div class="roadmap-comp">
-                          <span v-if="row.etcdVersion">etcd {{ row.etcdVersion }}</span>
-                          <span v-if="row.containerdVersion"> / containerd {{ row.containerdVersion }}</span>
-                          <span v-if="row.corednsVersion"> / CoreDNS {{ row.corednsVersion }}</span>
-                        </div>
-                      </template>
-                    </el-table-column>
-                    <el-table-column :label="$t('cluster.upgrade.roadmap_milestones')">
-                      <template v-slot:default="{ row }">
+                    <el-tag size="mini" type="info">
+                      {{ $t("cluster.upgrade.roadmap_steps_count", [roadmapSteps.length - 1]) }}
+                    </el-tag>
+                  </div>
+                </template>
+                <el-table :data="roadmapSteps" border size="mini" style="width: 100%">
+                  <el-table-column :label="$t('cluster.version')" width="235">
+                    <template v-slot:default="{ row }">
+                      <div class="roadmap-ver-cell">
+                        <span class="ko-mono">{{ row.version }}</span>
+                        <el-tag v-if="row.isCurrent" size="mini">{{ $t("cluster.upgrade.roadmap_step_current") }}</el-tag>
+                        <el-tag v-else-if="row.isNext" size="mini" type="success">{{ $t("cluster.upgrade.roadmap_step_next") }}</el-tag>
+                        <el-button
+                          v-if="row.isNext && row.isActive && upgradeVersions.includes(row.version) && form.version !== row.version"
+                          type="text"
+                          size="mini"
+                          @click="selectRoadmapVersion(row.version)"
+                        >
+                          {{ $t("cluster.upgrade.select_this_version") }}
+                        </el-button>
+                      </div>
+                    </template>
+                  </el-table-column>
+                  <el-table-column :label="$t('commons.table.status')" width="96">
+                    <template v-slot:default="{ row }">
+                      <el-tag v-if="!row.isCurrent" :type="row.isActive ? 'success' : 'info'" size="mini">
+                        {{ row.isActive ? $t("cluster.upgrade.roadmap_step_active") : $t("cluster.upgrade.roadmap_step_inactive") }}
+                      </el-tag>
+                      <span v-else class="muted-dash">-</span>
+                    </template>
+                  </el-table-column>
+                  <el-table-column :label="$t('cluster.upgrade.roadmap_components')" width="260">
+                    <template v-slot:default="{ row }">
+                      <div class="roadmap-comp ko-mono">
+                        <span v-if="row.etcdVersion" class="roadmap-comp__item">etcd {{ row.etcdVersion }}</span>
+                        <span v-if="row.containerdVersion" class="roadmap-comp__item">containerd {{ row.containerdVersion }}</span>
+                        <span v-if="row.corednsVersion" class="roadmap-comp__item">CoreDNS {{ row.corednsVersion }}</span>
+                      </div>
+                    </template>
+                  </el-table-column>
+                  <el-table-column :label="$t('cluster.upgrade.roadmap_milestones')">
+                    <template v-slot:default="{ row }">
+                      <div class="milestone-list" v-if="row.milestones && row.milestones.length > 0">
                         <el-tag
-                          v-for="(m, idx) in (row.milestones || [])"
+                          v-for="(m, idx) in row.milestones"
                           :key="idx"
                           size="mini"
                           type="warning"
-                          style="margin: 2px 4px 2px 0"
                         >
                           {{ m }}
                         </el-tag>
-                        <span v-if="!row.milestones || row.milestones.length === 0">-</span>
-                      </template>
-                    </el-table-column>
-                  </el-table>
-                </el-collapse-item>
-              </el-collapse>
-            </el-form-item>
+                      </div>
+                      <span v-else class="muted-dash">-</span>
+                    </template>
+                  </el-table-column>
+                </el-table>
+              </el-collapse-item>
+            </el-collapse>
+          </div>
+        </section>
 
-            <el-form-item :label="$t('cluster.version')" prop="version">
-              <el-select style="width: 100%" @change="changeUpgradeVersions" v-model="form.version" clearable>
-                <el-option v-for="item of upgradeVersions" :key="item" :value="item">{{ item }}</el-option>
-              </el-select>
-              <div v-if="upgradeVersions.length === 0">
-                <span class="input-help">{{ $t("cluster.upgrade.upgrade_help") }}</span>
-              </div>
-              <div v-else>
-                <span class="input-help">{{ $t("cluster.upgrade.minor_step_help") }}</span>
-              </div>
-            </el-form-item>
+        <!-- Section 2: Upgrade Strategy & Drain Settings -->
+        <section class="upgrade-section">
+          <div class="section-header">
+            <h3 class="section-title">{{ $t("cluster.upgrade.strategy") }}</h3>
+          </div>
 
-            <el-form-item v-if="newManifest.coreVars.length !== 0 && oldManifest.coreVars.length !== 0">
-              <table style="width: 100%;" class="myTable">
-                <tr>
-                  <td style="width: 40%">{{ $t("commons.table.name") }}</td>
-                  <td style="width: 30%">{{ $t("cluster.upgrade.current_version") }}</td>
-                  <td style="width: 30%">{{ $t("cluster.upgrade.upgrade_version") }}</td>
-                </tr>
-                <tr>
-                  <td style="width: 40%">Kubernetes</td>
-                  <td style="width: 30%">{{ getVersion("kubernetes", oldManifest.coreVars) }}</td>
-                  <td style="width: 30%">{{ getVersion("kubernetes", newManifest.coreVars) }}</td>
-                </tr>
-                <tr v-if="getVersion('etcd', oldManifest.coreVars) !== getVersion('etcd', newManifest.coreVars)">
-                  <td style="width: 40%">ETCD</td>
-                  <td style="width: 30%">{{ getVersion("etcd", oldManifest.coreVars) }}</td>
-                  <td style="width: 30%">{{ getVersion("etcd", newManifest.coreVars) }}</td>
-                </tr>
-                <tr v-if="isDockerRuntime && getVersion('docker', oldManifest.coreVars) !== getVersion('docker', newManifest.coreVars)">
-                  <td style="width: 40%">Docker</td>
-                  <td style="width: 30%">{{ getVersion("docker", oldManifest.coreVars) }}</td>
-                  <td style="width: 30%">{{ getVersion("docker", newManifest.coreVars) || $t("cluster.upgrade.dockershim_removed") }}</td>
-                </tr>
-                <tr v-if="!isDockerRuntime && getVersion('containerd', oldManifest.coreVars) !== getVersion('containerd', newManifest.coreVars)">
-                  <td style="width: 40%">Containerd</td>
-                  <td style="width: 30%">{{ getVersion("containerd", oldManifest.coreVars) }}</td>
-                  <td style="width: 30%">{{ getVersion("containerd", newManifest.coreVars) }}</td>
-                </tr>
-                <tr v-if="getVersion('coredns', oldManifest.otherVars) !== getVersion('coredns', newManifest.otherVars)">
-                  <td style="width: 40%">CoreDNS</td>
-                  <td style="width: 30%">{{ getVersion("coredns", oldManifest.otherVars) }}</td>
-                  <td style="width: 30%">{{ getVersion("coredns", newManifest.otherVars) }}</td>
-                </tr>
-              </table>
-            </el-form-item>
+          <el-radio-group v-model="form.strategy" class="strategy-grid">
+            <label class="strategy-card" :class="{ 'is-selected': form.strategy === 'rolling' }">
+              <el-radio label="rolling">{{ $t("cluster.upgrade.strategy_rolling") }}</el-radio>
+              <p class="strategy-card__desc">{{ $t("cluster.upgrade.strategy_help") }}</p>
+            </label>
+            <label class="strategy-card" :class="{ 'is-selected': form.strategy === 'legacy' }">
+              <el-radio label="legacy">{{ $t("cluster.upgrade.strategy_legacy") }}</el-radio>
+              <p class="strategy-card__desc">{{ $t("cluster.upgrade.strategy_legacy_help") }}</p>
+            </label>
+          </el-radio-group>
 
-            <el-form-item :label="$t('cluster.upgrade.strategy')">
-              <el-radio-group v-model="form.strategy">
-                <el-radio label="rolling">{{ $t("cluster.upgrade.strategy_rolling") }}</el-radio>
-                <el-radio label="legacy">{{ $t("cluster.upgrade.strategy_legacy") }}</el-radio>
-              </el-radio-group>
-              <div>
-                <span class="input-help">{{ $t("cluster.upgrade.strategy_help") }}</span>
-              </div>
-            </el-form-item>
-
-            <template v-if="form.strategy === 'rolling'">
+          <div v-if="form.strategy === 'rolling'" class="rolling-config">
+            <div class="config-grid">
               <el-form-item :label="$t('cluster.upgrade.max_unavailable')">
                 <el-input-number v-model="form.maxUnavailable" :min="1" :max="10" size="small" />
                 <div class="input-help">{{ $t("cluster.upgrade.max_unavailable_help") }}</div>
               </el-form-item>
 
               <el-form-item :label="$t('cluster.upgrade.drain_timeout')">
-                <el-input-number v-model="form.drainTimeoutSeconds" :min="30" :max="3600" :step="30" size="small" />
-                <span style="margin-left: 8px">s</span>
+                <div class="timeout-input">
+                  <el-input-number v-model="form.drainTimeoutSeconds" :min="30" :max="3600" :step="30" size="small" />
+                  <span class="unit-label ko-mono">s</span>
+                </div>
               </el-form-item>
+            </div>
 
-              <el-form-item :label="$t('cluster.upgrade.drain_options')">
+            <el-form-item :label="$t('cluster.upgrade.drain_options')" class="checkbox-group-item">
+              <div class="checkbox-row">
                 <el-checkbox v-model="form.ignoreDaemonSets">{{ $t("cluster.upgrade.ignore_daemonsets") }}</el-checkbox>
                 <el-checkbox v-model="form.deleteEmptyDirData">{{ $t("cluster.upgrade.delete_emptydir") }}</el-checkbox>
                 <el-checkbox v-model="form.forceDrain">{{ $t("cluster.upgrade.force_drain") }}</el-checkbox>
-                <el-checkbox v-model="form.skipRuntimeUpgrade">{{ $t("cluster.upgrade.skip_runtime_upgrade") }}</el-checkbox>
-                <div v-if="isTargetGte135 || (preflightResult && preflightResult.needCgroupV2)" style="margin-top: 6px">
-                  <el-checkbox v-model="form.allowCgroupV1" @change="runPreflight">
-                    {{ $t("cluster.upgrade.allow_cgroup_v1") }}
-                  </el-checkbox>
-                </div>
-              </el-form-item>
-            </template>
-
-            <el-form-item :label="$t('cluster.upgrade.preflight')" v-if="form.version">
-              <div style="margin-bottom: 10px">
-                <el-button size="small" :loading="preflightLoading" @click="runPreflight">
-                  {{ $t("cluster.upgrade.run_preflight") }}
-                </el-button>
-                <el-tag
-                  v-if="preflightResult"
-                  :type="preflightResult.canUpgrade ? 'success' : 'danger'"
-                  size="small"
-                  style="margin-left: 10px"
-                >
-                  {{ preflightResult.canUpgrade ? $t("cluster.upgrade.preflight_pass") : $t("cluster.upgrade.preflight_blocked") }}
-                </el-tag>
               </div>
-              <el-table
-                v-if="preflightResult && preflightResult.items && preflightResult.items.length > 0"
-                :data="preflightResult.items"
-                border
-                size="mini"
-                style="width: 100%"
-                v-loading="preflightLoading"
-              >
-                <el-table-column prop="name" :label="$t('commons.table.name')" width="200" />
-                <el-table-column prop="level" :label="$t('commons.table.status')" width="95">
-                  <template v-slot:default="{ row }">
-                    <el-tag :type="preflightTagType(row.level)" size="mini">{{ row.level }}</el-tag>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="message" :label="$t('cluster.health_check.message')" />
-              </el-table>
             </el-form-item>
 
-            <el-form-item style="float: right">
-              <el-button @click="onCancel()">{{ $t("commons.button.cancel") }}</el-button>
-              <el-button
-                type="primary"
-                :loading="loadding"
-                :disabled="isSubmitDisabled"
-                @click="onSubmit"
-                v-preventReClick
-              >
-                {{ $t("commons.button.ok") }}
-              </el-button>
+            <el-form-item :label="$t('cluster.upgrade.compatibility_options')" class="checkbox-group-item">
+              <div class="checkbox-stack">
+                <el-checkbox v-model="form.skipRuntimeUpgrade">{{ $t("cluster.upgrade.skip_runtime_upgrade") }}</el-checkbox>
+                <el-checkbox
+                  v-if="isTargetGte135 || (preflightResult && preflightResult.needCgroupV2)"
+                  v-model="form.allowCgroupV1"
+                  @change="runPreflight"
+                >
+                  {{ $t("cluster.upgrade.allow_cgroup_v1") }}
+                </el-checkbox>
+              </div>
             </el-form-item>
-          </el-form>
+          </div>
+        </section>
+
+        <!-- Section 3: Pre-flight Verification -->
+        <section class="upgrade-section">
+          <div class="section-header">
+            <div class="section-header__left">
+              <h3 class="section-title">{{ $t("cluster.upgrade.preflight") }}</h3>
+              <span v-if="preflightLoading" class="ko-status-pill is-running">
+                <i class="el-icon-loading" aria-hidden="true"></i>
+                <span>{{ $t("cluster.upgrade.preflight_running") }}</span>
+              </span>
+              <span
+                v-else-if="preflightResult"
+                :class="['ko-status-pill', preflightResult.canUpgrade ? 'is-success' : 'is-danger']"
+              >
+                <span class="ko-status-dot" aria-hidden="true"></span>
+                <span>{{ preflightResult.canUpgrade ? $t("cluster.upgrade.preflight_pass") : $t("cluster.upgrade.preflight_blocked") }}</span>
+              </span>
+            </div>
+            <el-button
+              v-if="form.version"
+              size="small"
+              icon="el-icon-refresh"
+              :loading="preflightLoading"
+              @click="runPreflight"
+            >
+              {{ $t("cluster.upgrade.run_preflight") }}
+            </el-button>
+          </div>
+
+          <div v-if="!form.version" class="preflight-empty">
+            <i class="el-icon-info" aria-hidden="true"></i>
+            <span>{{ $t("cluster.upgrade.select_version_hint") }}</span>
+          </div>
+
+          <el-table
+            v-else-if="preflightResult && preflightResult.items && preflightResult.items.length > 0"
+            :data="preflightResult.items"
+            border
+            size="small"
+            style="width: 100%"
+            v-loading="preflightLoading"
+          >
+            <el-table-column prop="name" :label="$t('commons.table.name')" width="220">
+              <template v-slot:default="{ row }">
+                <span class="ko-mono">{{ row.name }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="level" :label="$t('commons.table.status')" width="110">
+              <template v-slot:default="{ row }">
+                <span :class="['ko-status-pill', preflightPillTone(row.level)]">
+                  <span class="ko-status-dot" aria-hidden="true"></span>
+                  <span>{{ row.level }}</span>
+                </span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="message" :label="$t('cluster.health_check.message')" />
+          </el-table>
+        </section>
+
+        <!-- Action Bar with Explicit Disabled Reason -->
+        <div class="upgrade-footer">
+          <div class="upgrade-footer__status">
+            <span v-if="submitDisabledReason" class="submit-reason">
+              <i class="el-icon-warning-outline" aria-hidden="true"></i>
+              <span>{{ submitDisabledReason }}</span>
+            </span>
+          </div>
+          <div class="upgrade-footer__actions">
+            <el-button size="small" @click="onCancel()">{{ $t("commons.button.cancel") }}</el-button>
+            <el-button
+              size="small"
+              type="primary"
+              :loading="loadding"
+              :disabled="isSubmitDisabled"
+              @click="onSubmit"
+              v-preventReClick
+            >
+              {{ $t("cluster.upgrade.start_upgrade") }}
+            </el-button>
+          </div>
         </div>
-      </el-col>
-    </el-row>
+      </el-form>
+    </div>
 
     <el-dialog
       :title="$t('cluster.upgrade.migrate_to_containerd')"
       :visible.sync="migrateDialogVisible"
-      width="520px"
+      width="540px"
       :close-on-click-modal="false"
     >
       <el-alert
         type="warning"
         :closable="false"
         show-icon
-        style="margin-bottom: 16px"
+        style="margin-bottom: 18px"
         :title="$t('cluster.upgrade.migrate_dialog_help')"
       />
-      <el-form :model="migrateForm" label-width="150px" size="small">
+      <el-form :model="migrateForm" label-position="top" size="small">
         <el-form-item :label="$t('cluster.upgrade.containerd_version')">
           <el-input
             v-model="migrateForm.containerdVersion"
@@ -260,17 +351,23 @@
             clearable
           />
         </el-form-item>
-        <el-form-item :label="$t('cluster.upgrade.max_unavailable')">
-          <el-input-number v-model="migrateForm.maxUnavailable" :min="1" :max="10" />
-        </el-form-item>
-        <el-form-item :label="$t('cluster.upgrade.drain_timeout')">
-          <el-input-number v-model="migrateForm.drainTimeoutSeconds" :min="30" :max="3600" :step="30" />
-          <span style="margin-left: 8px">s</span>
-        </el-form-item>
-        <el-form-item :label="$t('cluster.upgrade.drain_options')">
-          <el-checkbox v-model="migrateForm.ignoreDaemonSets">{{ $t("cluster.upgrade.ignore_daemonsets") }}</el-checkbox>
-          <el-checkbox v-model="migrateForm.deleteEmptyDirData">{{ $t("cluster.upgrade.delete_emptydir") }}</el-checkbox>
-          <el-checkbox v-model="migrateForm.forceDrain">{{ $t("cluster.upgrade.force_drain") }}</el-checkbox>
+        <div class="config-grid">
+          <el-form-item :label="$t('cluster.upgrade.max_unavailable')">
+            <el-input-number v-model="migrateForm.maxUnavailable" :min="1" :max="10" />
+          </el-form-item>
+          <el-form-item :label="$t('cluster.upgrade.drain_timeout')">
+            <div class="timeout-input">
+              <el-input-number v-model="migrateForm.drainTimeoutSeconds" :min="30" :max="3600" :step="30" />
+              <span class="unit-label ko-mono">s</span>
+            </div>
+          </el-form-item>
+        </div>
+        <el-form-item :label="$t('cluster.upgrade.drain_options')" style="margin-bottom: 0">
+          <div class="checkbox-row">
+            <el-checkbox v-model="migrateForm.ignoreDaemonSets">{{ $t("cluster.upgrade.ignore_daemonsets") }}</el-checkbox>
+            <el-checkbox v-model="migrateForm.deleteEmptyDirData">{{ $t("cluster.upgrade.delete_emptydir") }}</el-checkbox>
+            <el-checkbox v-model="migrateForm.forceDrain">{{ $t("cluster.upgrade.force_drain") }}</el-checkbox>
+          </div>
         </el-form-item>
       </el-form>
       <div slot="footer" class="dialog-footer">
@@ -398,8 +495,49 @@ export default {
       }
       return this.localLatestVersion
     },
+    componentDiffRows() {
+      if (!this.newManifest.coreVars.length || !this.oldManifest.coreVars.length) {
+        return []
+      }
+      const rows = [
+        {
+          name: "Kubernetes",
+          from: this.getVersion("kubernetes", this.oldManifest.coreVars),
+          to: this.getVersion("kubernetes", this.newManifest.coreVars),
+        },
+      ]
+      const oldEtcd = this.getVersion("etcd", this.oldManifest.coreVars)
+      const newEtcd = this.getVersion("etcd", this.newManifest.coreVars)
+      if (oldEtcd !== newEtcd) {
+        rows.push({ name: "ETCD", from: oldEtcd, to: newEtcd })
+      }
+      if (this.isDockerRuntime) {
+        const oldDocker = this.getVersion("docker", this.oldManifest.coreVars)
+        const newDocker = this.getVersion("docker", this.newManifest.coreVars)
+        if (oldDocker !== newDocker) {
+          rows.push({
+            name: "Docker",
+            from: oldDocker,
+            to: newDocker || this.$t("cluster.upgrade.dockershim_removed"),
+            removed: !newDocker,
+          })
+        }
+      } else {
+        const oldCtd = this.getVersion("containerd", this.oldManifest.coreVars)
+        const newCtd = this.getVersion("containerd", this.newManifest.coreVars)
+        if (oldCtd !== newCtd) {
+          rows.push({ name: "Containerd", from: oldCtd, to: newCtd })
+        }
+      }
+      const oldDns = this.getVersion("coredns", this.oldManifest.otherVars)
+      const newDns = this.getVersion("coredns", this.newManifest.otherVars)
+      if (oldDns !== newDns) {
+        rows.push({ name: "CoreDNS", from: oldDns, to: newDns })
+      }
+      return rows
+    },
     isSubmitDisabled() {
-      if (this.preflightLoading) {
+      if (!this.form.version || this.preflightLoading) {
         return true
       }
       if (this.preflightResult && !this.preflightResult.canUpgrade) {
@@ -407,13 +545,29 @@ export default {
       }
       return false
     },
+    submitDisabledReason() {
+      if (!this.form.version) {
+        return this.$t("cluster.upgrade.select_version_hint")
+      }
+      if (this.preflightLoading) {
+        return this.$t("cluster.upgrade.preflight_running")
+      }
+      if (this.preflightResult && !this.preflightResult.canUpgrade) {
+        return this.$t("cluster.upgrade.preflight_blocked")
+      }
+      return ""
+    },
   },
   methods: {
-    preflightTagType(level) {
-      if (level === "PASS") return "success"
-      if (level === "WARN") return "warning"
-      if (level === "ERROR") return "danger"
-      return "info"
+    preflightPillTone(level) {
+      if (level === "PASS") return "is-success"
+      if (level === "WARN") return "is-warning"
+      if (level === "ERROR") return "is-danger"
+      return "is-neutral"
+    },
+    selectRoadmapVersion(version) {
+      this.form.version = version
+      this.changeUpgradeVersions()
     },
     buildLocalRoadmap(currentVersion, manifests) {
       const currentParsed = parseKoVersion(currentVersion)
@@ -583,7 +737,6 @@ export default {
             if (!candidate || candidate.major !== currentParsed.major) {
               continue
             }
-            // Allow same-minor newer patch/ko OR next-minor (+1) sequential upgrade
             const sameMinorNewer = candidate.minor === currentParsed.minor && compareParsedVersion(candidate, currentParsed) > 0
             const nextMinor = candidate.minor === currentParsed.minor + 1
             if (sameMinorNewer || nextMinor) {
@@ -630,9 +783,327 @@ export default {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+.upgrade-page {
+  max-width: 1020px;
+}
+
+.upgrade-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  border-radius: var(--ko-radius-lg);
+  background-color: var(--ko-surface-subtle);
+  border: 1px solid var(--ko-border);
+}
+
+.summary-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  &__label {
+    font-size: 12.5px;
+    color: var(--ko-ink-3);
+  }
+
+  &__value {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ko-ink-1);
+  }
+}
+
+.summary-divider {
+  width: 1px;
+  height: 18px;
+  background-color: var(--ko-border);
+}
+
+.upgrade-banner {
+  margin-bottom: 16px;
+}
+
+.banner-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.upgrade-section {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--ko-border);
+
+  &:first-child {
+    padding-top: 4px;
+  }
+
+  &:last-of-type {
+    border-bottom: none;
+  }
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+
+  &__left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+}
+
+.section-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ko-ink-1);
+}
+
+.sub-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ko-ink-2);
+  margin-bottom: 8px;
+}
+
+.version-select-item {
+  margin-bottom: 14px;
+}
+
+.diff-block {
+  margin-top: 12px;
+  margin-bottom: 16px;
+}
+
+.diff-comp-name {
+  font-weight: 600;
+  color: var(--ko-ink-1);
+}
+
+.diff-old {
+  color: var(--ko-ink-3);
+}
+
+.diff-new {
+  color: var(--ko-primary-active);
+  font-weight: 600;
+
+  &.is-removed {
+    color: var(--ko-danger);
+  }
+
+  .diff-arrow {
+    margin-right: 6px;
+    color: var(--ko-ink-3);
+    font-weight: 400;
+  }
+}
+
+.roadmap-block {
+  margin-top: 14px;
+}
+
+.roadmap-collapse {
+  border: 1px solid var(--ko-border);
+  border-radius: var(--ko-radius-lg);
+  overflow: hidden;
+
+  ::v-deep .el-collapse-item__header {
+    padding: 0 14px;
+    height: 44px;
+    line-height: 44px;
+    background-color: var(--ko-surface-subtle);
+    border-bottom: none;
+  }
+
+  ::v-deep .el-collapse-item__wrap {
+    border-bottom: none;
+  }
+
+  ::v-deep .el-collapse-item__content {
+    padding: 14px;
+    border-top: 1px solid var(--ko-border);
+  }
+}
+
+.roadmap-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+
+  &__name {
+    font-weight: 600;
+    color: var(--ko-ink-1);
+    font-size: 13.5px;
+  }
+
+  &__path {
+    font-size: 12.5px;
+    color: var(--ko-ink-3);
+  }
+}
+
+.roadmap-ver-cell {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .roadmap-comp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
   font-size: 12px;
   line-height: 1.5;
+  color: var(--ko-ink-2);
+  word-break: normal;
+
+  &__item {
+    white-space: nowrap;
+  }
+}
+
+.milestone-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.muted-dash {
+  color: var(--ko-ink-3);
+}
+
+.strategy-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 18px;
+}
+
+.strategy-card {
+  display: block;
+  padding: 14px 16px;
+  border-radius: var(--ko-radius-lg);
+  border: 1px solid var(--ko-border);
+  background-color: var(--ko-surface);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--ko-primary-border);
+  }
+
+  &.is-selected {
+    border-color: var(--ko-primary);
+    background-color: #F8FAFF;
+    box-shadow: 0 0 0 1px var(--ko-primary);
+  }
+
+  &__desc {
+    margin: 8px 0 0 24px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--ko-ink-3);
+    white-space: normal;
+  }
+}
+
+.rolling-config {
+  padding: 16px 18px 4px;
+  border-radius: var(--ko-radius-lg);
+  background-color: var(--ko-surface-subtle);
+  border: 1px solid var(--ko-border);
+}
+
+.config-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.timeout-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  .unit-label {
+    font-size: 13px;
+    color: var(--ko-ink-3);
+  }
+}
+
+.checkbox-group-item {
+  margin-bottom: 14px;
+}
+
+.checkbox-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.checkbox-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.preflight-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--ko-radius-lg);
+  background-color: var(--ko-surface-subtle);
+  border: 1px dashed var(--ko-border-strong);
+  color: var(--ko-ink-3);
+  font-size: 13px;
+}
+
+.upgrade-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ko-border);
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+}
+
+.submit-reason {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ko-warning);
+}
+
+@media only screen and (max-width: 780px) {
+  .strategy-grid,
+  .config-grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

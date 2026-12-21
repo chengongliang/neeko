@@ -1,104 +1,139 @@
 <template>
-  <div>
-    <div>
-      <el-badge :value="count" :max="99" style="margin-top: 8px;" size="mini">
-        <div style="margin-top: -12px;margin-right: 8px;cursor : pointer;">
-          <i class="el-icon-message" style="color: #FA5D50;margin-right: 3px"></i>
-          <el-button style="color: #606266;font-size: 14px;" type="text" @click="openDrawer">
-            {{ $t("message.message_in_station") }}
-          </el-button>
-        </div>
-      </el-badge>
-    </div>
+  <div class="station-letter">
+    <button
+      type="button"
+      class="letter-trigger"
+      :aria-label="$t('message.message_in_station')"
+      @click="openDrawer"
+    >
+      <i class="el-icon-bell letter-trigger__icon" aria-hidden="true"></i>
+      <span>{{ $t("message.message_in_station") }}</span>
+      <span v-if="count > 0" class="letter-badge">{{ count > 99 ? '99+' : count }}</span>
+    </button>
 
-    <el-drawer :title="$t('message.message_in_station')" :visible.sync="drawer" direction="rtl" size="25%"
-               :modal="false">
-      <div slot="title">
-        <span style="font-size: 18px">{{ $t("message.message_in_station") }}</span>
-        <el-button class="read-button" type="text" @click.stop="markAsAllRead()" style="float: right;margin-top: 10px" v-if="messages.length > 0">
+    <el-drawer
+      :title="$t('message.message_in_station')"
+      :visible.sync="drawer"
+      direction="rtl"
+      size="420px"
+      append-to-body
+      :modal="true"
+    >
+      <div slot="title" class="drawer-header">
+        <div class="drawer-header__left">
+          <span class="drawer-header__title">{{ $t("message.message_in_station") }}</span>
+          <el-tag v-if="count > 0" size="mini" type="danger">{{ count }}</el-tag>
+        </div>
+        <el-button
+          v-if="hasUnread"
+          type="text"
+          size="mini"
+          @click.stop="markAsAllRead()"
+        >
           {{ $t("message.allRead") }}
         </el-button>
       </div>
+
       <div class="notice-list" v-infinite-scroll="next" v-loading="letterLoading">
-        <div class="notice-item" v-for="(item, index) in messages" :key="index" @mouseover="hover = index"
-             @mouseleave="hover = null" @click="open(item)">
-          <div class="notice-title">
-            <div class="text">
-              <svg v-if="item.readStatus === 'READ'" class="icon svg-icon" aria-hidden="true"
-                   :style="{ color: '#969696'}" size="5x">
-                <use xlink:href="#iconyidu1"></use>
-              </svg>
-              <svg v-if="item.readStatus === 'UNREAD'" class="icon svg-icon" aria-hidden="true"
-                   :style="{ color: '#0079b8' }">
-                <use xlink:href="#iconweidu1"></use>
-              </svg>
-              {{ item.content.operator }}
+        <div
+          class="notice-item"
+          :class="{ 'is-unread': item.readStatus === 'UNREAD' }"
+          v-for="(item, index) in messages"
+          :key="item.id || index"
+          tabindex="0"
+          role="button"
+          @click="open(item)"
+          @keydown.enter.prevent="open(item)"
+        >
+          <div class="notice-meta">
+            <div class="notice-operator">
+              <span
+                class="notice-dot"
+                :class="item.readStatus === 'UNREAD' ? 'is-unread' : 'is-read'"
+                aria-hidden="true"
+              ></span>
+              <span class="notice-operator__text">{{ item.content.operator }}</span>
             </div>
-            <el-button class="read-button" type="text" v-if="hover === index" @click.stop="markAsRead(item)">
-              {{ $t("message.mark_as_read") }}
-            </el-button>
-            <div class="time" v-else>
-              <span>{{ item.createdAt | datetimeFormat }}</span>
-            </div>
+            <span class="notice-time ko-mono">{{ item.createdAt | datetimeFormat }}</span>
           </div>
           <div class="notice-content">{{ item.content.title }}</div>
-          <p v-if="letterLoading">{{ $t("message.loading") }}</p>
+          <div class="notice-footer" v-if="item.readStatus === 'UNREAD'">
+            <el-button
+              class="read-button"
+              type="text"
+              size="mini"
+              @click.stop="markAsRead(item)"
+            >
+              {{ $t("message.mark_as_read") }}
+            </el-button>
+          </div>
         </div>
-        <div style="text-align: center">
-          <span v-if="messages.length === 0 ">{{ $t("message.no_letter") }}</span>
+
+        <div class="notice-empty" v-if="!letterLoading && messages.length === 0">
+          <i class="el-icon-bell notice-empty__icon" aria-hidden="true"></i>
+          <div>{{ $t("message.no_letter") }}</div>
         </div>
       </div>
     </el-drawer>
-    <el-dialog :visible.sync="openDetail" :title="item.content.title" width="30%">
 
-      <div v-if="item.msg.name === 'LICENSE_EXPIRE'">
-        <el-descriptions :column="1" :size="''">
+    <el-dialog :visible.sync="openDetail" :title="item.content.title" width="560px" append-to-body>
+      <div v-if="item.msg && item.msg.name === 'LICENSE_EXPIRE'">
+        <el-descriptions :column="1" border size="small">
           <el-descriptions-item :label="$t('commons.table.status')">{{ item.content.message }}</el-descriptions-item>
-          <el-descriptions-item :label="$t('message.detail.time')">{{ item.createdAt | datetimeFormat }}
+          <el-descriptions-item :label="$t('message.detail.time')">
+            <span class="ko-mono">{{ item.createdAt | datetimeFormat }}</span>
           </el-descriptions-item>
         </el-descriptions>
       </div>
       <div v-else>
-        <el-descriptions :column="1" :size="''">
-          <el-descriptions-item :label="$t('cluster.project')">{{ item.content.projectName }}</el-descriptions-item>
-          <el-descriptions-item :label="$t('message.detail.clusterName')">{{ item.content.resourceName }}
+        <el-descriptions :column="1" border size="small">
+          <el-descriptions-item :label="$t('cluster.project')">{{ item.content.projectName || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="$t('message.detail.clusterName')">
+            <span class="ko-mono">{{ item.content.resourceName || '-' }}</span>
           </el-descriptions-item>
-          <el-descriptions-item :label="$t('commons.table.action')">{{ item.content.operator }}</el-descriptions-item>
+          <el-descriptions-item :label="$t('commons.table.action')">{{ item.content.operator || '-' }}</el-descriptions-item>
           <el-descriptions-item :label="$t('commons.table.name')" v-if="item.content.detailName">{{ item.content.detailName }}</el-descriptions-item>
-          <el-descriptions-item :label="$t('message.detail.time')">{{ item.createdAt | datetimeFormat  }}
-          </el-descriptions-item>
-          <el-descriptions-item :label="$t('message.detail.detail')" v-if="item.content.errMsg">
-            <div v-if="item.itemMsg[0].type === 'unFormat'">
-              <div><span style="white-space: pre-wrap;">{{ item.itemMsg[0].info | errorFormat }}</span></div>
-            </div>
-            <div v-else>
-              <div v-for="(msg, index) in item.itemMsg" :key="index">
-                <el-card :header="msg.name">
-                  <div v-if="msg.info.cmd">
-                    <div style="margin-top: 2px"><span style="font-weight: bold">cmd</span></div>
-                    <div><span style="white-space: pre-wrap;">{{ msg.info.cmd }}</span></div>
-                  </div>
-                  <div v-if="msg.info.msg">
-                    <div style="margin-top: 2px"><span style="font-weight: bold">message</span></div>
-                    <div><span style="white-space: pre-wrap;">{{ msg.info.msg }}</span></div>
-                  </div>
-                  <div v-if="msg.info.stderr">
-                    <div style="margin-top: 2px"><span style="font-weight: bold">stderr</span></div>
-                    <div><span style="white-space: pre-wrap;">{{ msg.info.stderr }}</span></div>
-                  </div>
-                  <div v-if="msg.info.stdout">
-                    <div style="margin-top: 2px"><span style="font-weight: bold">stdout</span></div>
-                    <div><span style="white-space: pre-wrap;">{{ msg.info.stdout }}</span></div>
-                  </div>
-                </el-card>
-              </div>
-            </div>
+          <el-descriptions-item :label="$t('message.detail.time')">
+            <span class="ko-mono">{{ item.createdAt | datetimeFormat }}</span>
           </el-descriptions-item>
         </el-descriptions>
+
+        <div class="notice-err-block" v-if="item.content.errMsg && item.itemMsg && item.itemMsg.length > 0">
+          <div class="notice-err-block__title">{{ $t('message.detail.detail') }}</div>
+          <div v-if="item.itemMsg[0].type === 'unFormat'" class="notice-code">
+            {{ item.itemMsg[0].info | errorFormat }}
+          </div>
+          <div v-else>
+            <div v-for="(msg, index) in item.itemMsg" :key="index" class="notice-err-card">
+              <div class="notice-err-card__head ko-mono">{{ msg.name }}</div>
+              <div class="notice-err-card__body">
+                <div v-if="msg.info.cmd" class="notice-code-section">
+                  <div class="notice-code-label">cmd</div>
+                  <pre class="notice-code">{{ msg.info.cmd }}</pre>
+                </div>
+                <div v-if="msg.info.msg" class="notice-code-section">
+                  <div class="notice-code-label">message</div>
+                  <pre class="notice-code">{{ msg.info.msg }}</pre>
+                </div>
+                <div v-if="msg.info.stderr" class="notice-code-section">
+                  <div class="notice-code-label">stderr</div>
+                  <pre class="notice-code is-error">{{ msg.info.stderr }}</pre>
+                </div>
+                <div v-if="msg.info.stdout" class="notice-code-section">
+                  <div class="notice-code-label">stdout</div>
+                  <pre class="notice-code">{{ msg.info.stdout }}</pre>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <span slot="footer" class="dialog-footer">
-        <el-button type="primary" @click="markAsRead(item)">{{ $t("message.mark_as_read") }}</el-button>
+        <el-button size="small" @click="openDetail = false">{{ $t("commons.button.cancel") }}</el-button>
+        <el-button v-if="item.readStatus === 'UNREAD'" size="small" type="primary" @click="markAsRead(item)">
+          {{ $t("message.mark_as_read") }}
+        </el-button>
       </span>
     </el-dialog>
   </div>
@@ -110,13 +145,10 @@ import {ansibleErrFormat} from "@/utils/format_ansible_err"
 
 export default {
   name: "StationLetter",
-  components: {},
-  props: {},
   data () {
     return {
       count: 0,
       drawer: false,
-      hover: null,
       paginationConfig: {
         currentPage: 1,
         pageSize: 8,
@@ -128,22 +160,28 @@ export default {
       item: {
         content: {},
         msg: {},
+        itemMsg: [],
       },
-      timer: {},
-      activeCollapse: 0,
+      timer: null,
     }
+  },
+  computed: {
+    hasUnread() {
+      return this.messages.some((m) => m.readStatus === "UNREAD") || this.count > 0
+    },
   },
   methods: {
     openDrawer () {
       this.drawer = true
+      this.load()
     },
     load () {
       this.letterLoading = true
       listUserMessages(this.paginationConfig.currentPage, this.paginationConfig.pageSize)
         .then((res) => {
-          this.messages = res.items
-          this.count = res.total
-          this.paginationConfig.total = res.total
+          this.messages = res.items || []
+          this.count = res.total || 0
+          this.paginationConfig.total = res.total || 0
         })
         .finally(() => {
           this.letterLoading = false
@@ -151,9 +189,9 @@ export default {
     },
     loadWithOutLoading () {
       listUserMessages(this.paginationConfig.currentPage, this.paginationConfig.pageSize).then((res) => {
-        this.messages = res.items
-        this.count = res.total
-        this.paginationConfig.total = res.total
+        this.messages = res.items || []
+        this.count = res.total || 0
+        this.paginationConfig.total = res.total || 0
       })
     },
     markAsRead (item) {
@@ -167,7 +205,7 @@ export default {
         confirmButtonText: this.$t("commons.button.confirm"),
         cancelButtonText: this.$t("commons.button.cancel"),
         type: "warning"
-      }).then(()=> {
+      }).then(() => {
         markAllRead().finally(() => {
           this.load()
         })
@@ -175,8 +213,9 @@ export default {
     },
     open (item) {
       this.openDetail = true
-      this.item = item
-      this.item.itemMsg = ansibleErrFormat(item.content.errMsg)
+      this.item = Object.assign({}, item, {
+        itemMsg: item.content && item.content.errMsg ? ansibleErrFormat(item.content.errMsg) : [],
+      })
     },
     next () {
       if (this.paginationConfig.pageSize >= this.paginationConfig.total) {
@@ -197,49 +236,226 @@ export default {
 </script>
 
 <style scoped lang="scss">
-  .el-divider--horizontal {
-    margin: 1px 0;
+.letter-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--ko-radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ko-ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background-color: var(--ko-surface-subtle);
+    color: var(--ko-ink-1);
   }
 
-  .notice-list {
-    overflow: auto;
-    height: 100%;
-    padding: 0 5px;
+  &__icon {
+    color: var(--ko-ink-3);
+    font-size: 15px;
+  }
+}
 
-    .notice-item {
-      padding: 12px 15px 8px;
-      border-bottom: 1px solid #f0f0f0;
-      cursor: pointer;
+.letter-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background-color: var(--ko-danger);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
 
-      &:hover {
-        background: #f5f7fa;
-      }
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding-right: 12px;
 
-      .notice-title {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        color: #666666;
+  &__left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
 
-        .text {
-          flex: 1;
-          width: 100%;
-          overflow: hidden;
-          white-space: nowrap;
-          text-overflow: ellipsis;
-        }
+  &__title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ko-ink-1);
+  }
+}
 
-        .read-button {
-          padding: 0;
-          margin-top: 10px;
-        }
-      }
+.notice-list {
+  overflow-y: auto;
+  height: calc(100vh - 64px);
+  padding: 8px 14px 20px;
 
-      .notice-content {
-        line-height: 25px;
-        padding: 5px 0;
-        font-weight: bold;
-      }
+  .notice-item {
+    padding: 12px 14px;
+    border: 1px solid var(--ko-border);
+    border-radius: var(--ko-radius-lg);
+    margin-bottom: 10px;
+    background-color: var(--ko-surface);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+
+    &.is-unread {
+      background-color: #F8FAFF;
+      border-color: var(--ko-primary-border);
+    }
+
+    &:hover {
+      border-color: var(--ko-primary);
     }
   }
+
+  .notice-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .notice-operator {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+
+    &__text {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ko-ink-2);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .notice-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+
+    &.is-unread {
+      background-color: var(--ko-primary);
+    }
+
+    &.is-read {
+      background-color: #CBD5E1;
+    }
+  }
+
+  .notice-time {
+    font-size: 11px;
+    color: var(--ko-ink-3);
+    flex-shrink: 0;
+  }
+
+  .notice-content {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ko-ink-1);
+    font-weight: 500;
+  }
+
+  .notice-footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 6px;
+  }
+
+  .read-button {
+    padding: 2px 0;
+  }
+}
+
+.notice-empty {
+  text-align: center;
+  padding: 48px 16px;
+  color: var(--ko-ink-3);
+  font-size: 13px;
+
+  &__icon {
+    font-size: 28px;
+    margin-bottom: 8px;
+    color: #CBD5E1;
+  }
+}
+
+.notice-err-block {
+  margin-top: 16px;
+
+  &__title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ko-ink-1);
+    margin-bottom: 8px;
+  }
+}
+
+.notice-err-card {
+  border: 1px solid var(--ko-border);
+  border-radius: var(--ko-radius-lg);
+  overflow: hidden;
+  margin-bottom: 10px;
+
+  &__head {
+    padding: 8px 12px;
+    background-color: var(--ko-surface-subtle);
+    border-bottom: 1px solid var(--ko-border);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ko-ink-1);
+  }
+
+  &__body {
+    padding: 10px 12px;
+  }
+}
+
+.notice-code-section + .notice-code-section {
+  margin-top: 8px;
+}
+
+.notice-code-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ko-ink-3);
+  margin-bottom: 4px;
+}
+
+.notice-code {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--ko-radius-md);
+  background-color: #0F172A;
+  color: #E2E8F0;
+  font-family: var(--ko-font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+
+  &.is-error {
+    color: #FCA5A5;
+  }
+}
 </style>

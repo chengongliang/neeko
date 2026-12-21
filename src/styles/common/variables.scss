@@ -1,78 +1,165 @@
-/* Element 变量 */
-$--color-primary: #FA5D50;
-$--color-success: #87CB16;
-$--color-warning: #FFA534;
-$--color-danger: #FB404B;
-$--color-info: #0033FF;
-$--color-ko: #FA5D50;
+/* ==========================================================================
+   KubeOperator Design Tokens & Element/Fit2Cloud Theme Variables
+   Palette: Cloud-Native Cobalt & Cool Slate (WCAG AA compliant)
+   ========================================================================== */
 
-$--box-shadow-light: 0 1px 4px 0 rgba(0, 0, 0, .14);
+/* Brand & Semantic Element UI Variables */
+$--color-primary: #2563EB;
+$--color-success: #15803D;
+$--color-warning: #B45309;
+$--color-danger: #DC2626;
+$--color-info: #475569;
+$--color-ko: #2563EB;
 
-$--color-text-primary: #3c4858;
+/* Typography & Neutral Ink */
+$--color-text-primary: #0F172A;
+$--color-text-regular: #334155;
+$--color-text-secondary: #64748B;
+$--color-text-placeholder: #94A3B8;
 
-/* layout */
-$layout-bg-color: #F2F2F2;
+/* Surfaces & Borders */
+$--background-color-base: #F8FAFC;
+$--border-color-base: #CBD5E1;
+$--border-color-light: #E2E8F0;
+$--border-color-lighter: #F1F5F9;
+$--border-color-extra-light: #F8FAFC;
 
-/* sidebar */
-$sidebar-open-width: 260px;
-$sidebar-close-width: 60px;
-$sidebar-bg-color: #30373d;
-$sidebar-bg-gradient: linear-gradient(to bottom right, #30373D, #3E3E3D);
+/* Radii & Shadows */
+$--border-radius-base: 6px;
+$--border-radius-small: 4px;
+$--box-shadow-base: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+$--box-shadow-light: 0 4px 12px rgba(15, 23, 42, 0.08);
+$--box-shadow-dark: 0 10px 25px -5px rgba(15, 23, 42, 0.14);
 
-/* menu */
-$menu-height: 50px; // 菜单项高度
-$menu-bg-color: transparent; // 菜单项背景
-$menu-bg-color-hover: mix($sidebar-bg-color, #000, 90%); // 菜单项hover背景
-$menu-color: #B6C0CD; // 菜单项字体颜色
-$menu-open-bg-color: #252B2F; // 菜单项展开背景
-$menu-active-color: #FFF; // 菜单项激活时颜色
-$menu-active-bg-color: transparent; // 菜单项激活时背景
+/* Component Specific Element Variables */
+$--button-small-font-size: 13px;
+$--button-font-weight: 500;
+$--table-border: 1px solid #E2E8F0;
+$--table-header-background-color: #F8FAFC;
+$--table-header-font-color: #475569;
+$--table-row-hover-background-color: #F8FAFC;
+$--dialog-border-radius: 10px;
+$--card-border-radius: 8px;
 
-$submenu-height: 40px; // 子菜单项高度
-$submenu-bg-color-hover: mix($menu-open-bg-color, #000, 80%); // 子菜单项hover背景
-$submenu-active-color: $menu-active-color; // 子菜单项激活时颜色
-$submenu-active-bg-color: transparent; // 子菜单项激活时背景
+/* Fit2Cloud Search Bar & Table */
+$fu-search-bar-height: 36px;
+$fu-search-bar-condition-color: #1E40AF;
+$fu-search-bar-condition-bgColor: #EFF6FF;
+$fu-table-striped-bgColor: #F8FAFC;
 
-$menu-active-prefix-color: $--color-ko; // 菜单激活前缀颜色
-$menu-active-prefix-width: 4px; // 菜单激活前缀宽度
+/* Layout */
+$layout-bg-color: #F1F5F9;
 
-/* logo */
-$logo-height: 40px;
-$logo-bg-color: #4E5051;
+/* Sidebar (Deep Slate Navigation Rail) */
+$sidebar-open-width: 236px;
+$sidebar-close-width: 64px;
+$sidebar-bg-color: #0F172A;
+$sidebar-bg-gradient: linear-gradient(180deg, #0F172A 0%, #111C33 100%);
 
-/* header */
-$header-height: 60px;
-$header-padding: 30px;
+/* Sidebar Menu */
+$menu-height: 42px;
+$menu-bg-color: transparent;
+$menu-bg-color-hover: rgba(255, 255, 255, 0.06);
+$menu-color: #CBD5E1;
+$menu-open-bg-color: #0B1120;
+$menu-active-color: #FFFFFF;
+$menu-active-bg-color: rgba(37, 99, 235, 0.22);
 
-/* main */
-$view-padding: 15px;
+$submenu-height: 38px;
+$submenu-bg-color-hover: rgba(255, 255, 255, 0.06);
+$submenu-active-color: #FFFFFF;
+$submenu-active-bg-color: rgba(37, 99, 235, 0.22);
 
-/* fit2cloud-ui的variables加载了element-ui的变量 */
+$menu-active-prefix-color: #3B82F6;
+$menu-active-prefix-width: 3px;
+
+/* Logo */
+$logo-height: 32px;
+$logo-bg-color: #1E293B;
+
+/* Header */
+$header-height: 56px;
+$header-padding: 20px;
+
+/* Main */
+$view-padding: 16px 20px;
+
+/* Load Fit2Cloud + Element UI variables */
 @import "~fit2cloud-ui/src/styles/common/variables";
+
+:root {
+  --ko-primary: #2563EB;
+  --ko-primary-hover: #1D4ED8;
+  --ko-primary-active: #1E40AF;
+  --ko-primary-soft: #EFF6FF;
+  --ko-primary-border: #BFDBFE;
+
+  --ko-success: #15803D;
+  --ko-success-icon: #16A34A;
+  --ko-success-soft: #F0FDF4;
+  --ko-success-border: #BBF7D0;
+
+  --ko-warning: #B45309;
+  --ko-warning-icon: #D97706;
+  --ko-warning-soft: #FFFBEB;
+  --ko-warning-border: #FDE68A;
+
+  --ko-danger: #DC2626;
+  --ko-danger-icon: #EF4444;
+  --ko-danger-soft: #FEF2F2;
+  --ko-danger-border: #FECACA;
+
+  --ko-info: #475569;
+  --ko-info-soft: #F1F5F9;
+  --ko-info-border: #CBD5E1;
+
+  --ko-canvas: #F1F5F9;
+  --ko-surface: #FFFFFF;
+  --ko-surface-subtle: #F8FAFC;
+  --ko-border: #E2E8F0;
+  --ko-border-strong: #CBD5E1;
+
+  --ko-ink-1: #0F172A;
+  --ko-ink-2: #334155;
+  --ko-ink-3: #64748B;
+
+  --ko-radius-sm: 4px;
+  --ko-radius-md: 6px;
+  --ko-radius-lg: 8px;
+  --ko-radius-xl: 10px;
+
+  --ko-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --ko-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --ko-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+
+  --ko-font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Roboto, sans-serif;
+  --ko-font-mono: "JetBrains Mono", "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
 
 :export {
   theme: $--color-primary;
 }
 
 #nprogress .bar {
-  background: $--color-ko !important; //自定义颜色
+  background: $--color-primary !important;
+  height: 2px !important;
 }
 
-//.statusFailed {
-//  color: #0033FF;
-//  text-decoration: underline;
-//}
-
 .koLink {
-  color: #0033FF;
+  color: var(--ko-primary);
   text-decoration: underline;
+  text-underline-offset: 2px;
+
+  &:hover {
+    color: var(--ko-primary-hover);
+  }
 }
 
 .linkStyle {
-  color: #0033FF;
+  color: var(--ko-primary);
+
+  &:hover {
+    color: var(--ko-primary-hover);
+    text-decoration: underline;
+  }
 }
-
-
-
-
-

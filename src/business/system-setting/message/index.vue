@@ -240,8 +240,8 @@ export default {
 </script>
 
 <style scoped>
-    .link-color {
-        color: #447DF7;
-        font-size: 10px;
-    }
+.link-color {
+  color: var(--ko-primary);
+  font-size: 12px;
+}
 </style>

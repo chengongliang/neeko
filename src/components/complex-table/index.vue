@@ -1,22 +1,27 @@
 <template>
   <div class="complex-table">
-    <div class="complex-table__header" v-if="$slots.header || header">
-      <slot name="header">{{ header }}</slot>
+    <div class="complex-table__header" v-if="header && !$slots.header">
+      <h3 class="complex-table__title">{{ header }}</h3>
     </div>
 
-    <div class="complex-table__toolbar" v-if="$slots.toolbar || searchConfig">
-      <div>
-        <slot name="toolbar">
+    <div class="complex-table__header" v-if="$slots.header && $slots.toolbar">
+      <slot name="header"></slot>
+    </div>
 
-        </slot>
+    <div class="complex-table__toolbar" v-if="showToolbar">
+      <div class="complex-table__actions">
+        <slot v-if="$slots.toolbar" name="toolbar"></slot>
+        <slot v-else-if="$slots.header" name="header"></slot>
       </div>
-      <fu-search-bar v-bind="searchConfig" @exec="search">
-        <template #complex>
-          <slot name="complex"></slot>
-        </template>
-        <slot name="buttons"></slot>
-        <fu-table-column-select v-if="hiddenColums" :columns="columns"/>
-      </fu-search-bar>
+      <div class="complex-table__search" v-if="searchConfig">
+        <fu-search-bar v-bind="searchConfig" @exec="search">
+          <template #complex>
+            <slot name="complex"></slot>
+          </template>
+          <slot name="buttons"></slot>
+          <fu-table-column-select v-if="hiddenColums" :columns="columns"/>
+        </fu-search-bar>
+      </div>
     </div>
 
     <div class="complex-table__body">
@@ -41,7 +46,6 @@
 </template>
 
 <script>
-
 export default {
   name: "ComplexTable",
   props: {
@@ -49,11 +53,11 @@ export default {
       type: Array,
       default: () => []
     },
-    localKey: String, // 如果需要记住选择的列，则这里添加一个唯一的Key
+    localKey: String,
     header: String,
     searchConfig: Object,
     paginationConfig: Object,
-    selects:Array,
+    selects: Array,
     hiddenColums: Boolean
   },
   data () {
@@ -61,8 +65,13 @@ export default {
       condition: {},
     }
   },
+  computed: {
+    showToolbar() {
+      return Boolean(this.$slots.toolbar || this.$slots.header || this.searchConfig)
+    },
+  },
   methods: {
-    clearSelection(){
+    clearSelection() {
       this.$refs.futable?.$children[0].clearSelection()
     },
     search (condition, e) {
@@ -72,7 +81,6 @@ export default {
       this.$emit("search", this.condition, e)
     },
     handleSelectionChange (val) {
-      // this.selects = val
       this.$emit("update:selects", val)
     }
   },
@@ -80,28 +88,64 @@ export default {
 </script>
 
 <style lang="scss">
-  @import "~@/styles/common/mixins.scss";
-  @import "~@/styles/common/variables.scss";
+@import "~@/styles/common/mixins.scss";
+@import "~@/styles/common/variables.scss";
 
-  .complex-table {
-    .complex-table__header {
-      @include flex-row(flex-start, center);
-      line-height: 60px;
-      font-size: 18px;
+.complex-table {
+  .complex-table__header {
+    @include flex-row(flex-start, center);
+    margin-bottom: 14px;
+  }
+
+  .complex-table__title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ko-ink-1);
+    line-height: 1.4;
+  }
+
+  .complex-table__toolbar {
+    @include flex-row(space-between, center);
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+
+    .complex-table__actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
-    .complex-table__toolbar {
-      @include flex-row(space-between, center);
-
-      .fu-search-bar {
-        width: auto;
-      }
+    .complex-table__search {
+      display: flex;
+      align-items: center;
+      margin-left: auto;
     }
 
-    .complex-table__pagination {
-      margin-top: 20px;
-      @include flex-row(flex-end);
+    .fu-search-bar {
+      width: auto;
     }
   }
 
+  .complex-table__body {
+    border: 1px solid var(--ko-border);
+    border-radius: var(--ko-radius-lg);
+    overflow: hidden;
+
+    .el-table {
+      border-radius: 0;
+
+      &::before {
+        display: none;
+      }
+    }
+  }
+
+  .complex-table__pagination {
+    margin-top: 16px;
+    @include flex-row(flex-end, center);
+  }
+}
 </style>

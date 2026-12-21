@@ -2,7 +2,7 @@
 
 .header-menu {
   min-width: 100px;
-  color: #3E3E3D;
+  color: var(--ko-ink-2);
 
   &.el-menu {
     background-color: transparent;
@@ -15,26 +15,29 @@
         min-width: 120px;
         height: 40px;
         line-height: 40px;
-        padding: 0 3px;
+        padding: 0 8px;
       }
     }
   }
 }
 
 .header-menu-popper {
-  color: #3E3E3D;
+  color: var(--ko-ink-2);
 
   .el-menu--popup {
-    min-width: 100px;
+    min-width: 120px;
+    border-radius: var(--ko-radius-lg);
   }
 
   .el-menu-item {
     &.is-active {
       color: $--color-primary;
+      font-weight: 600;
     }
 
     &:hover {
-      background-color: #D5D5D5;
+      background-color: var(--ko-primary-soft);
+      color: $--color-primary;
     }
   }
 }

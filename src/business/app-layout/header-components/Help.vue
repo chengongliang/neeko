@@ -1,10 +1,10 @@
 <template>
   <el-dropdown trigger="click" @command="handleCommand">
-    <span class="el-dropdown-link">
-        <i class="iconfont iconbangzhu2" style="color: #FA5D50;margin-right: 3px" ></i>
-        <span>{{ $t('commons.help.help') }}</span>
-        <i class="el-icon-arrow-down el-icon--right"></i>
-    </span>
+    <button type="button" class="header-trigger">
+      <i class="el-icon-question header-trigger__icon" aria-hidden="true"></i>
+      <span>{{ $t('commons.help.help') }}</span>
+      <i class="el-icon-arrow-down header-trigger__caret" aria-hidden="true"></i>
+    </button>
     <el-dropdown-menu slot="dropdown">
       <el-dropdown-item command="docs">{{ $t('commons.help.ko_docs') }}</el-dropdown-item>
       <el-dropdown-item command="support">{{ $t('commons.help.business_support') }}</el-dropdown-item>
@@ -34,8 +34,36 @@ export default {
 }
 </script>
 
-<style scoped>
-.el-dropdown-link {
+<style lang="scss" scoped>
+.header-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--ko-radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ko-ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background-color: var(--ko-surface-subtle);
+    color: var(--ko-ink-1);
+  }
+
+  &__icon {
+    color: var(--ko-ink-3);
+    font-size: 15px;
+  }
+
+  &__caret {
+    font-size: 11px;
+    color: var(--ko-ink-3);
+  }
 }
 </style>
