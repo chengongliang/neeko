@@ -27,12 +27,86 @@
             </div>
           </el-alert>
 
+          <el-alert
+            v-if="preflightResult && preflightResult.needCgroupV2"
+            :type="form.allowCgroupV1 ? 'warning' : 'error'"
+            :closable="false"
+            show-icon
+            style="margin-bottom: 18px"
+          >
+            <template slot="title">
+              {{ $t("cluster.upgrade.cgroup_v2_notice_title") }}
+            </template>
+            <div style="margin-top: 4px">
+              <span>{{ $t("cluster.upgrade.cgroup_v2_notice_desc") }}</span>
+            </div>
+          </el-alert>
+
           <el-form :model="form" ref="form" :rules="rules" label-width="150px">
             <el-form-item :label="$t('cluster.upgrade.current_version')">
               <el-tag size="medium">{{ currentCluster.version || "-" }}</el-tag>
               <el-tag size="medium" type="info" style="margin-left: 8px" v-if="currentCluster.specRuntime && currentCluster.specRuntime.runtimeType">
                 {{ $t("cluster.creation.runtime_type") }}: {{ currentCluster.specRuntime.runtimeType }}
               </el-tag>
+              <el-tag size="medium" type="success" style="margin-left: 8px" v-if="latestSupportedVersion">
+                {{ $t("cluster.upgrade.roadmap_latest_tag") }}: {{ latestSupportedVersion }}
+              </el-tag>
+            </el-form-item>
+
+            <el-form-item :label="$t('cluster.upgrade.roadmap_title')" v-if="roadmapSteps.length > 0">
+              <div v-if="roadmapSteps.length === 1 && roadmapSteps[0].isCurrent">
+                <el-tag type="success" size="small">{{ $t("cluster.upgrade.roadmap_already_latest") }}</el-tag>
+              </div>
+              <el-collapse v-else v-model="roadmapCollapse">
+                <el-collapse-item name="roadmap">
+                  <template slot="title">
+                    <span>
+                      {{ currentCluster.version }} &rarr; {{ latestSupportedVersion }}
+                      ({{ roadmapSteps.length - 1 }} {{ roadmapSteps.length - 1 === 1 ? "step" : "steps" }})
+                    </span>
+                  </template>
+                  <el-table :data="roadmapSteps" border size="mini" style="width: 100%">
+                    <el-table-column :label="$t('cluster.version')" width="195">
+                      <template v-slot:default="{ row }">
+                        <span>{{ row.version }}</span>
+                        <el-tag v-if="row.isCurrent" size="mini" style="margin-left: 6px">{{ $t("cluster.upgrade.roadmap_step_current") }}</el-tag>
+                        <el-tag v-else-if="row.isNext" size="mini" type="success" style="margin-left: 6px">{{ $t("cluster.upgrade.roadmap_step_next") }}</el-tag>
+                      </template>
+                    </el-table-column>
+                    <el-table-column :label="$t('commons.table.status')" width="88">
+                      <template v-slot:default="{ row }">
+                        <el-tag v-if="!row.isCurrent" :type="row.isActive ? 'success' : 'info'" size="mini">
+                          {{ row.isActive ? $t("cluster.upgrade.roadmap_step_active") : $t("cluster.upgrade.roadmap_step_inactive") }}
+                        </el-tag>
+                        <span v-else>-</span>
+                      </template>
+                    </el-table-column>
+                    <el-table-column :label="$t('cluster.upgrade.roadmap_components')" width="230">
+                      <template v-slot:default="{ row }">
+                        <div class="roadmap-comp">
+                          <span v-if="row.etcdVersion">etcd {{ row.etcdVersion }}</span>
+                          <span v-if="row.containerdVersion"> / containerd {{ row.containerdVersion }}</span>
+                          <span v-if="row.corednsVersion"> / CoreDNS {{ row.corednsVersion }}</span>
+                        </div>
+                      </template>
+                    </el-table-column>
+                    <el-table-column :label="$t('cluster.upgrade.roadmap_milestones')">
+                      <template v-slot:default="{ row }">
+                        <el-tag
+                          v-for="(m, idx) in (row.milestones || [])"
+                          :key="idx"
+                          size="mini"
+                          type="warning"
+                          style="margin: 2px 4px 2px 0"
+                        >
+                          {{ m }}
+                        </el-tag>
+                        <span v-if="!row.milestones || row.milestones.length === 0">-</span>
+                      </template>
+                    </el-table-column>
+                  </el-table>
+                </el-collapse-item>
+              </el-collapse>
             </el-form-item>
 
             <el-form-item :label="$t('cluster.version')" prop="version">
@@ -74,6 +148,11 @@
                   <td style="width: 30%">{{ getVersion("containerd", oldManifest.coreVars) }}</td>
                   <td style="width: 30%">{{ getVersion("containerd", newManifest.coreVars) }}</td>
                 </tr>
+                <tr v-if="getVersion('coredns', oldManifest.otherVars) !== getVersion('coredns', newManifest.otherVars)">
+                  <td style="width: 40%">CoreDNS</td>
+                  <td style="width: 30%">{{ getVersion("coredns", oldManifest.otherVars) }}</td>
+                  <td style="width: 30%">{{ getVersion("coredns", newManifest.otherVars) }}</td>
+                </tr>
               </table>
             </el-form-item>
 
@@ -102,6 +181,12 @@
                 <el-checkbox v-model="form.ignoreDaemonSets">{{ $t("cluster.upgrade.ignore_daemonsets") }}</el-checkbox>
                 <el-checkbox v-model="form.deleteEmptyDirData">{{ $t("cluster.upgrade.delete_emptydir") }}</el-checkbox>
                 <el-checkbox v-model="form.forceDrain">{{ $t("cluster.upgrade.force_drain") }}</el-checkbox>
+                <el-checkbox v-model="form.skipRuntimeUpgrade">{{ $t("cluster.upgrade.skip_runtime_upgrade") }}</el-checkbox>
+                <div v-if="isTargetGte135 || (preflightResult && preflightResult.needCgroupV2)" style="margin-top: 6px">
+                  <el-checkbox v-model="form.allowCgroupV1" @change="runPreflight">
+                    {{ $t("cluster.upgrade.allow_cgroup_v1") }}
+                  </el-checkbox>
+                </div>
               </el-form-item>
             </template>
 
@@ -127,7 +212,7 @@
                 style="width: 100%"
                 v-loading="preflightLoading"
               >
-                <el-table-column prop="name" :label="$t('commons.table.name')" width="180" />
+                <el-table-column prop="name" :label="$t('commons.table.name')" width="200" />
                 <el-table-column prop="level" :label="$t('commons.table.status')" width="95">
                   <template v-slot:default="{ row }">
                     <el-tag :type="preflightTagType(row.level)" size="mini">{{ row.level }}</el-tag>
@@ -204,6 +289,23 @@ import { upgradeCluster, preflightClusterUpgrade, migrateClusterRuntime, getClus
 import { manifestGroup } from "@/api/manifest"
 import Rule from "@/utils/rules"
 
+const MINOR_MILESTONES = {
+  24: ["dockershim removed (containerd required)"],
+  25: ["PSP removed", "registry.k8s.io", "kubeadm v1beta3"],
+  26: ["CRI v1", "pause 3.9"],
+  27: ["legacy flags removed", "containerd 1.7"],
+  29: ["flowcontrol/v1beta2 removed", "kube-proxy udpIdleTimeout removed"],
+  30: ["kubeadm UpgradeConfiguration", "SecurityContextDeny removed"],
+  31: ["kubeadm v1beta4", "pause 3.10", "in-tree plugins removed"],
+  32: ["containerd 2.0 (config v3 + certs.d)", "flowcontrol/v1beta3 removed"],
+  33: ["etcd v3.5.37 bridge (>= 3.5.32 before 3.6)"],
+  34: ["etcd 3.6 (v2store removed, etcdutl)", "pause 3.10.1"],
+  35: ["cgroup v2 default (failCgroupV1=true)", "containerd 2.3 LTS"],
+  36: ["pause 3.10.2", "User Namespaces GA"],
+  37: ["kubeadm v1beta3 removed", "etcd 3.7"],
+  38: ["latest stable (v1.38.0)", "containerd 2.4", "Pod-level resources GA"],
+}
+
 function parseKoVersion(raw) {
   if (!raw) return null
   const parts = String(raw).trim().split("-ko")
@@ -233,6 +335,7 @@ export default {
       loadding: false,
       preflightLoading: false,
       preflightResult: null,
+      roadmapCollapse: [],
       currentCluster: {
         specRuntime: {},
       },
@@ -245,18 +348,24 @@ export default {
         ignoreDaemonSets: true,
         deleteEmptyDirData: true,
         forceDrain: false,
+        skipRuntimeUpgrade: false,
+        allowCgroupV1: false,
       },
       rules: {
         version: [Rule.RequiredRule],
       },
       oldManifest: {
         coreVars: [],
+        otherVars: [],
       },
       newManifest: {
         coreVars: [],
+        otherVars: [],
       },
       upgradeVersions: [],
       manifestList: [],
+      localRoadmap: [],
+      localLatestVersion: "",
       migrateDialogVisible: false,
       migrateLoading: false,
       migrateForm: {
@@ -272,6 +381,22 @@ export default {
   computed: {
     isDockerRuntime() {
       return Boolean(this.currentCluster && this.currentCluster.specRuntime && this.currentCluster.specRuntime.runtimeType === "docker")
+    },
+    isTargetGte135() {
+      const p = parseKoVersion(this.form.version)
+      return Boolean(p && (p.major > 1 || (p.major === 1 && p.minor >= 35)))
+    },
+    roadmapSteps() {
+      if (this.preflightResult && this.preflightResult.upgradeRoadmap && this.preflightResult.upgradeRoadmap.length > 0) {
+        return this.preflightResult.upgradeRoadmap
+      }
+      return this.localRoadmap
+    },
+    latestSupportedVersion() {
+      if (this.preflightResult && this.preflightResult.latestVersion) {
+        return this.preflightResult.latestVersion
+      }
+      return this.localLatestVersion
     },
     isSubmitDisabled() {
       if (this.preflightLoading) {
@@ -290,6 +415,71 @@ export default {
       if (level === "ERROR") return "danger"
       return "info"
     },
+    buildLocalRoadmap(currentVersion, manifests) {
+      const currentParsed = parseKoVersion(currentVersion)
+      if (!currentParsed || !manifests || manifests.length === 0) {
+        this.localRoadmap = []
+        this.localLatestVersion = ""
+        return
+      }
+      const bestByMinor = {}
+      let latest = null
+      let currentManifest = null
+      for (const m of manifests) {
+        const parsed = parseKoVersion(m.name)
+        if (!parsed || parsed.major !== currentParsed.major) {
+          continue
+        }
+        if (!latest || compareParsedVersion(parsed, latest.parsed) > 0) {
+          latest = { name: m.name, parsed }
+        }
+        if (m.name === currentVersion) {
+          currentManifest = m
+        }
+        if (parsed.minor < currentParsed.minor) {
+          continue
+        }
+        if (parsed.minor === currentParsed.minor && compareParsedVersion(parsed, currentParsed) <= 0) {
+          continue
+        }
+        const prev = bestByMinor[parsed.minor]
+        if (!prev || compareParsedVersion(parsed, prev.parsed) > 0) {
+          bestByMinor[parsed.minor] = { manifest: m, parsed }
+        }
+      }
+      this.localLatestVersion = latest ? latest.name : ""
+      const steps = [
+        {
+          version: currentVersion,
+          isActive: currentManifest ? currentManifest.isActive : true,
+          isCurrent: true,
+          isNext: false,
+          etcdVersion: currentManifest ? this.getVersion("etcd", currentManifest.coreVars) : "",
+          containerdVersion: currentManifest ? this.getVersion("containerd", currentManifest.coreVars) : "",
+          corednsVersion: currentManifest ? this.getVersion("coredns", currentManifest.otherVars) : "",
+          milestones: [],
+        },
+      ]
+      const minors = Object.keys(bestByMinor)
+        .map((k) => Number(k))
+        .sort((a, b) => a - b)
+      for (const minor of minors) {
+        const entry = bestByMinor[minor]
+        const m = entry.manifest
+        const isNext = (minor === currentParsed.minor && compareParsedVersion(entry.parsed, currentParsed) > 0) || minor === currentParsed.minor + 1
+        steps.push({
+          version: m.name,
+          isActive: Boolean(m.isActive),
+          isCurrent: false,
+          isNext,
+          etcdVersion: this.getVersion("etcd", m.coreVars),
+          containerdVersion: this.getVersion("containerd", m.coreVars),
+          corednsVersion: this.getVersion("coredns", m.otherVars),
+          milestones: MINOR_MILESTONES[minor] || [],
+        })
+      }
+      this.localRoadmap = steps
+    },
     onSubmit() {
       this.$refs["form"].validate((valid) => {
         if (valid) {
@@ -301,6 +491,8 @@ export default {
             ignoreDaemonSets: this.form.ignoreDaemonSets,
             deleteEmptyDirData: this.form.deleteEmptyDirData,
             forceDrain: this.form.forceDrain,
+            skipRuntimeUpgrade: this.form.skipRuntimeUpgrade,
+            allowCgroupV1: this.form.allowCgroupV1,
           })
             .then(() => {
               this.loadding = false
@@ -322,6 +514,7 @@ export default {
         clusterName: this.form.clusterName,
         version: this.form.version,
         strategy: this.form.strategy,
+        allowCgroupV1: this.form.allowCgroupV1,
       })
         .then((res) => {
           this.preflightResult = res
@@ -399,11 +592,12 @@ export default {
           }
           matched.sort((a, b) => compareParsedVersion(a.parsed, b.parsed))
           this.upgradeVersions = matched.map((item) => item.name)
+          this.buildLocalRoadmap(this.currentCluster.version, this.manifestList)
         })
       })
     },
     changeUpgradeVersions() {
-      this.newManifest = { coreVars: [] }
+      this.newManifest = { coreVars: [], otherVars: [] }
       this.preflightResult = null
       for (const m of this.manifestList) {
         if (m.name === this.currentCluster.version || m.name.indexOf(this.currentCluster.version) !== -1) {
@@ -437,4 +631,8 @@ export default {
 </script>
 
 <style scoped>
+.roadmap-comp {
+  font-size: 12px;
+  line-height: 1.5;
+}
 </style>

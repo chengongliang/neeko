@@ -59,7 +59,7 @@ export function upgradeCluster(clusterName, version, options = {}) {
     },
     options
   )
-  return post(`${clusterUrl}/upgrade/`, req)
+  return post(`${clusterUrl}/upgrade`, req)
 }
 
 export function preflightClusterUpgrade(data) {
