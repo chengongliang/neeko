@@ -1,151 +1,124 @@
 <template>
   <div>
-    <layout-content :header="$t('route.ldap')">
-    <br>
-      <el-col :span="2"><br/></el-col>
-      <el-col :span="15">
-        <div class="grid-content bg-purple-light">
-          <el-form ref="form" v-loading="loading" label-position="left" :rules="rules" :model="form" label-width="150px">
-            <el-form-item  style="width: 100%" :label="$t('setting.table.ldap.address')" prop="vars.ldap_address">
-              <el-input v-model="form.vars['ldap_address']"></el-input>
-            </el-form-item>
-            <el-form-item  style="width: 100%" :label="$t('setting.table.ldap.port')" prop="vars.ldap_port">
-              <el-input v-model="form.vars['ldap_port']"></el-input>
-            </el-form-item>
-            <el-form-item style="width: 100%" :label="$t('setting.table.ldap.ldap_tls')" prop="tls">
-              <el-switch
-                      v-model="form.vars['ldap_tls']"
-                      active-value="ENABLE"
-                      inactive-value="DISABLE"
-                      :active-text="$t('commons.form.yes')"
-                      :inactive-text="$t('commons.form.no')">
-              </el-switch>
-            </el-form-item>
-            <el-form-item  style="width: 100%" :label="$t('setting.table.ldap.username')" prop="vars.ldap_username">
-              <el-input v-model="form.vars['ldap_username']" :placeholder="'cn=Manager,dc=ko,dc=com or Manager@ko.com'"></el-input>
-            </el-form-item>
-            <el-form-item  style="width: 100%" :label="$t('setting.table.ldap.password')" prop="vars.ldap_password">
-              <el-input type="password" show-password  :placeholder="$t('setting.helpInfo.inputPassword')" v-model="form.vars['ldap_password']"></el-input>
-            </el-form-item>
-            <el-form-item  style="width: 100%" :label="$t('setting.table.ldap.filterDN')" prop="vars.ldap_dn">
-              <el-input v-model="form.vars['ldap_dn']" :placeholder="'ou=users,dc=ko,dc=com'"></el-input>
-            </el-form-item>
-            <el-form-item  style="width: 100%" :label="$t('setting.table.ldap.filterRule')" prop="vars.ldap_filter">
-              <el-input v-model="form.vars['ldap_filter']" :placeholder="'(&(objectClass=organizationalPerson))'"></el-input>
-            </el-form-item>
-            <el-form-item  style="width: 100%" :label="$t('setting.table.ldap.ldap_mapping')" prop="vars.ldap_mapping">
-              <codemirror ref="editor" class="yaml-editor"  v-model="form.vars['ldap_mapping']" :options="options"></codemirror>
-            </el-form-item>
-            <el-form-item style="width: 100%" :label="$t('setting.table.ldap.time_limit')" prop="vars.time_limit">
-              <el-input v-model="form.vars['time_limit']" :placeholder="'30'" type="number"></el-input>
-            </el-form-item>
-            <el-form-item style="width: 100%" :label="$t('setting.table.ldap.size_limit')" prop="vars.size_limit">
-              <el-input v-model="form.vars['size_limit']" :placeholder="'1000'" type="number"></el-input>
-            </el-form-item>
-            <el-form-item  style="width: 100%" :label="$t('setting.table.ldap.status')" prop="vars.ldap_status">
-              <el-switch
-                v-model="form.vars['ldap_status']"
-                active-value="ENABLE"
-                inactive-value="DISABLE"
-                :active-text="$t('commons.button.enable')"
-                :inactive-text="$t('commons.button.disable')">
-              </el-switch>
-            </el-form-item>
-            <el-form-item>
-              <div  style="font-size: 12px;color: #4E5051;">
-                <svg class="icon" aria-hidden="true"  >
-                  <use  xlink:href="#icontishi11"></use>
-                </svg>
-                {{$t('setting.table.ldap.ldapHelper')}}
-              </div>
-            </el-form-item>
+    <div class="ko-form-panel ldap-form-panel">
+      <el-form ref="form" v-loading="loading" label-position="left" :rules="rules" :model="form" label-width="145px">
+        <el-form-item :label="$t('setting.table.ldap.address')" prop="vars.ldap_address">
+          <el-input v-model="form.vars['ldap_address']"></el-input>
+        </el-form-item>
+        <el-form-item :label="$t('setting.table.ldap.port')" prop="vars.ldap_port">
+          <el-input v-model="form.vars['ldap_port']"></el-input>
+        </el-form-item>
+        <el-form-item :label="$t('setting.table.ldap.ldap_tls')" prop="tls">
+          <el-switch
+            v-model="form.vars['ldap_tls']"
+            active-value="ENABLE"
+            inactive-value="DISABLE"
+            :active-text="$t('commons.form.yes')"
+            :inactive-text="$t('commons.form.no')"
+          />
+        </el-form-item>
+        <el-form-item :label="$t('setting.table.ldap.username')" prop="vars.ldap_username">
+          <el-input v-model="form.vars['ldap_username']" placeholder="cn=Manager,dc=ko,dc=com or Manager@ko.com"></el-input>
+        </el-form-item>
+        <el-form-item :label="$t('setting.table.ldap.password')" prop="vars.ldap_password">
+          <el-input type="password" show-password :placeholder="$t('setting.helpInfo.inputPassword')" v-model="form.vars['ldap_password']"></el-input>
+        </el-form-item>
+        <el-form-item :label="$t('setting.table.ldap.filterDN')" prop="vars.ldap_dn">
+          <el-input v-model="form.vars['ldap_dn']" placeholder="ou=users,dc=ko,dc=com"></el-input>
+        </el-form-item>
+        <el-form-item :label="$t('setting.table.ldap.filterRule')" prop="vars.ldap_filter">
+          <el-input v-model="form.vars['ldap_filter']" placeholder="(&(objectClass=organizationalPerson))"></el-input>
+        </el-form-item>
+        <el-form-item :label="$t('setting.table.ldap.ldap_mapping')" prop="vars.ldap_mapping">
+          <codemirror ref="editor" class="yaml-editor" v-model="form.vars['ldap_mapping']" :options="options"></codemirror>
+        </el-form-item>
+        <el-form-item :label="$t('setting.table.ldap.time_limit')" prop="vars.time_limit">
+          <el-input v-model="form.vars['time_limit']" placeholder="30" type="number"></el-input>
+        </el-form-item>
+        <el-form-item :label="$t('setting.table.ldap.size_limit')" prop="vars.size_limit">
+          <el-input v-model="form.vars['size_limit']" placeholder="1000" type="number"></el-input>
+        </el-form-item>
+        <el-form-item :label="$t('setting.table.ldap.status')" prop="vars.ldap_status">
+          <el-switch
+            v-model="form.vars['ldap_status']"
+            active-value="ENABLE"
+            inactive-value="DISABLE"
+            :active-text="$t('commons.button.enable')"
+            :inactive-text="$t('commons.button.disable')"
+          />
+        </el-form-item>
 
-            <div style="float: right">
-              <el-form-item>
-                <el-button @click="connectTest" :disabled="loading">{{
-                    $t("setting.table.ldap.ldap_test")
-                  }}
-                </el-button>
-                <el-button @click="openLoginPage" :disabled="loading">{{
-                    $t("setting.table.ldap.test_login")
-                  }}
-                </el-button>
-                <el-button @click="openImportPage" :disabled="loading">{{
-                    $t("setting.table.ldap.import_user")
-                  }}
-                </el-button>
-                <el-button @click="remake" :disabled="loading">{{
-                    $t("setting.table.ldap.ldap_remake")
-                  }}
-                </el-button>
-                <el-button type="primary" @click="onSubmit" v-preventReClick>{{$t('commons.button.submit')}}</el-button>
-              </el-form-item>
-            </div>
+        <el-alert :title="$t('setting.table.ldap.ldapHelper')" type="info" show-icon :closable="false" class="ldap-helper-alert" />
 
-          </el-form>
-        </div>
-      </el-col>
-      <el-col :span="4"><br/></el-col>
-      <el-dialog :visible.sync="loginPageOpen" :title="$t('setting.table.ldap.test_login')" width="30%">
-        <el-form ref="loginForm" v-loading="loginLoading" label-position="left" :rules="rules" :model="loginForm"
-                 label-width="20%">
-          <el-form-item style="width: 100%" :label="$t('setting.table.ldap.username')" prop="username">
-            <el-input v-model="loginForm.username"></el-input>
-          </el-form-item>
-          <el-form-item style="width: 100%" :label="$t('setting.table.ldap.password')" prop="password">
-            <el-input v-model="loginForm.password" type="password"></el-input>
-          </el-form-item>
-          <div style="height: 30px">
-            <div style="float: right">
-              <el-button @click="loginPageOpen=false" :disabled="loginLoading">
-                {{ $t("commons.button.cancel") }}
-              </el-button>
-              <el-button type="primary" @click="loginTest" :disabled="loginLoading">{{ $t("commons.button.confirm") }}
-              </el-button>
-            </div>
+        <div class="ko-form-footer ldap-footer">
+          <div class="ko-toolbar-actions">
+            <el-button size="small" @click="connectTest" :disabled="loading">{{ $t("setting.table.ldap.ldap_test") }}</el-button>
+            <el-button size="small" @click="openLoginPage" :disabled="loading">{{ $t("setting.table.ldap.test_login") }}</el-button>
+            <el-button size="small" @click="openImportPage" :disabled="loading">{{ $t("setting.table.ldap.import_user") }}</el-button>
           </div>
-        </el-form>
-      </el-dialog>
-      <el-dialog :visible.sync="importUserPageOpen" :title="$t('setting.table.ldap.import_user')" style="height: 900px">
-        <span>{{ $t("setting.table.ldap.ldap_helper") }}</span>
-        <div style="text-align: right;margin-bottom: 10px">
-          <el-input v-model="searchName" suffix-icon="el-icon-search" style="width: 30%" size="mini" clearable @change="handleSearch" />
+          <div class="ko-toolbar-actions">
+            <el-button size="small" @click="remake" :disabled="loading">{{ $t("setting.table.ldap.ldap_remake") }}</el-button>
+            <el-button size="small" type="primary" :loading="loading" @click="onSubmit" v-preventReClick>{{ $t('commons.button.submit') }}</el-button>
+          </div>
         </div>
-        <el-table
-                :data="tableUsers.slice((pageConfig.currentPage-1)*pageConfig.pageSize,pageConfig.currentPage*pageConfig.pageSize)"
-                @selection-change="handleSelectionChange">
-          <el-table-column type="selection" fix :selectable="importAvailable"></el-table-column>
-          <el-table-column :label="$t('commons.table.name')" prop="name" min-width="100" fix>
-          </el-table-column>
-          <el-table-column :label="$t('setting.email')" prop="email" min-width="100" fix>
-          </el-table-column>
-          <el-table-column :label="$t('setting.table.ldap.import_enable')" prop="available" min-width="100" fix>
-            <template v-slot:default="{row}">
+      </el-form>
+    </div>
+
+    <el-dialog :visible.sync="loginPageOpen" :title="$t('setting.table.ldap.test_login')" width="440px" append-to-body>
+      <el-form ref="loginForm" v-loading="loginLoading" label-position="left" :rules="rules" :model="loginForm" label-width="96px">
+        <el-form-item :label="$t('setting.table.ldap.username')" prop="username">
+          <el-input v-model="loginForm.username"></el-input>
+        </el-form-item>
+        <el-form-item :label="$t('setting.table.ldap.password')" prop="password">
+          <el-input v-model="loginForm.password" type="password" show-password></el-input>
+        </el-form-item>
+      </el-form>
+      <div slot="footer" class="dialog-footer">
+        <el-button @click="loginPageOpen = false" :disabled="loginLoading">{{ $t("commons.button.cancel") }}</el-button>
+        <el-button type="primary" @click="loginTest" :loading="loginLoading">{{ $t("commons.button.confirm") }}</el-button>
+      </div>
+    </el-dialog>
+
+    <el-dialog :visible.sync="importUserPageOpen" :title="$t('setting.table.ldap.import_user')" width="680px" append-to-body>
+      <div class="import-user-header">
+        <span class="input-help">{{ $t("setting.table.ldap.ldap_helper") }}</span>
+        <el-input v-model="searchName" suffix-icon="el-icon-search" style="width: 220px" size="small" clearable @input="handleSearch" />
+      </div>
+      <el-table
+        :data="tableUsers.slice((pageConfig.currentPage - 1) * pageConfig.pageSize, pageConfig.currentPage * pageConfig.pageSize)"
+        @selection-change="handleSelectionChange"
+        border
+        size="small"
+      >
+        <el-table-column type="selection" width="44" fix :selectable="importAvailable"></el-table-column>
+        <el-table-column :label="$t('commons.table.name')" prop="name" min-width="140" fix />
+        <el-table-column :label="$t('setting.email')" prop="email" min-width="180" fix />
+        <el-table-column :label="$t('setting.table.ldap.import_enable')" prop="available" width="110" fix>
+          <template v-slot:default="{row}">
+            <el-tag size="mini" :type="row.available ? 'success' : 'info'">
               {{ row.available ? $t('commons.form.yes') : $t('commons.form.no') }}
-            </template>
-          </el-table-column>
-        </el-table>
-        <div style="height: 30px;margin-top: 10px;margin-bottom: 20px;text-align: right">
-          <el-pagination
-                  :current-page.sync="pageConfig.currentPage"
-                  :page-size="pageConfig.pageSize"
-                  layout="prev, pager, next"
-                  :total="tableUsers.length">
-          </el-pagination>
-          <el-button @click="importUserPageOpen=false" :disabled="importLoading">
-            {{ $t("commons.button.cancel") }}
-          </el-button>
-          <el-button type="primary" @click="userImport" :disabled="importLoading">{{ $t("commons.button.confirm") }}
-          </el-button>
-        </div>
-      </el-dialog>
-    </layout-content>
+            </el-tag>
+          </template>
+        </el-table-column>
+      </el-table>
+      <div class="import-user-pagination">
+        <el-pagination
+          :current-page.sync="pageConfig.currentPage"
+          :page-size="pageConfig.pageSize"
+          layout="total, prev, pager, next"
+          :total="tableUsers.length"
+        />
+      </div>
+      <div slot="footer" class="dialog-footer">
+        <el-button @click="importUserPageOpen = false" :disabled="importLoading">{{ $t("commons.button.cancel") }}</el-button>
+        <el-button type="primary" @click="userImport" :loading="importLoading" :disabled="selects.length === 0">{{ $t("commons.button.confirm") }}</el-button>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
 <script>
 import {createLDAP, getSetting, importUsers, sync, testConnect, testLogin} from "@/api/system-setting"
-import LayoutContent from "@/components/layout/LayoutContent"
 import Rule from "@/utils/rules";
 import "codemirror/lib/codemirror.css"
 import "codemirror/theme/ayu-dark.css"
@@ -153,9 +126,7 @@ import "codemirror/mode/javascript/javascript"
 
 export default {
   name: "LDAP",
-  components: {
-    LayoutContent
-  },
+  components: {},
   data() {
     return {
       form: {
@@ -340,14 +311,46 @@ export default {
 }
 </script>
 
-<style scoped>
-    .yaml-editor {
-        height: 100%;
-        position: relative;
-    }
+<style lang="scss" scoped>
+.ldap-form-panel {
+  max-width: 820px;
+}
 
-    .yaml-editor >>> .CodeMirror {
-        height: auto;
-        min-height: 100px;
-    }
+.ldap-helper-alert {
+  margin-top: 8px;
+}
+
+.ldap-footer {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.yaml-editor {
+  height: 100%;
+  position: relative;
+  border-radius: var(--ko-radius-md);
+  overflow: hidden;
+  border: 1px solid var(--ko-border);
+}
+
+.yaml-editor ::v-deep .CodeMirror {
+  height: auto;
+  min-height: 100px;
+  font-family: var(--ko-font-mono);
+  font-size: 12px;
+}
+
+.import-user-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.import-user-pagination {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
 </style>

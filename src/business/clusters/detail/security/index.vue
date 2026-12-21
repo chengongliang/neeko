@@ -1,194 +1,161 @@
 <template>
   <div>
-    <template>
-      <el-button-group>
-        <el-button size="small" :disabled="submitLoading" @click="dialogCreateVisible=true">
-          {{ $t('commons.button.create') }}
-        </el-button>
-      </el-button-group>
-    </template>
-    <complex-table style="margin-top: 20px" v-loading="loading" :data="data" @search="search"
-                   :pagination-config="paginationConfig">
-      <el-table-column sortable label="ID" min-width="150" show-overflow-tooltip prop="id" fix>
+    <complex-table v-loading="loading" :data="data" @search="search" :pagination-config="paginationConfig">
+      <template #header>
+        <div class="ko-toolbar-actions">
+          <el-button size="small" type="primary" icon="el-icon-plus" :disabled="submitLoading" @click="dialogCreateVisible = true">
+            {{ $t('commons.button.create') }}
+          </el-button>
+        </div>
+      </template>
+
+      <el-table-column sortable label="ID" min-width="136" show-overflow-tooltip prop="id" fix>
         <template v-slot:default="{row}">
-          <el-link :disabled="!(row.status==='Success')" type="info" @click="cisDetail(row.id)">{{ row.id }}</el-link>
+          <el-link class="ko-mono" :disabled="!(row.status === 'Success')" type="info" @click="cisDetail(row.id)">{{ row.id }}</el-link>
         </template>
       </el-table-column>
 
-      <el-table-column sortable label="PASS" min-width="36" prop="totalPass" fix>
+      <el-table-column sortable label="PASS" width="76" prop="totalPass" fix>
         <template v-slot:default="{row}">
-          <el-tag style="cursor: pointer" effect="plain" type="success" @click="cisDetail(row.id,'PASS')">
+          <el-tag size="mini" class="cis-count-tag" effect="plain" type="success" @click="cisDetail(row.id, 'PASS')">
             {{ row.totalPass }}
           </el-tag>
         </template>
       </el-table-column>
 
-      <el-table-column sortable label="INFO" min-width="36" prop="totalInfo" fix>
-
+      <el-table-column sortable label="INFO" width="74" prop="totalInfo" fix>
         <template v-slot:default="{row}">
-          <el-tag style="cursor: pointer" effect="plain" type="info" @click="cisDetail(row.id,'INFO')">{{
-              row.totalInfo
-            }}
+          <el-tag size="mini" class="cis-count-tag" effect="plain" type="info" @click="cisDetail(row.id, 'INFO')">
+            {{ row.totalInfo }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column sortable label="WARN" min-width="36" prop="totalWarn" fix>
-
+      <el-table-column sortable label="WARN" width="84" prop="totalWarn" fix>
         <template v-slot:default="{row}">
-          <el-tag style="cursor: pointer" effect="plain" type="warning" @click="cisDetail(row.id,'WARN')">
+          <el-tag size="mini" class="cis-count-tag" effect="plain" type="warning" @click="cisDetail(row.id, 'WARN')">
             {{ row.totalWarn }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column sortable label="FAIL" min-width="36" prop="totalFail" fix>
-
+      <el-table-column sortable label="FAIL" width="74" prop="totalFail" fix>
         <template v-slot:default="{row}">
-          <el-tag style="cursor: pointer" effect="plain" type="danger" @click="cisDetail(row.id,'FAIL')">
+          <el-tag size="mini" class="cis-count-tag" effect="plain" type="danger" @click="cisDetail(row.id, 'FAIL')">
             {{ row.totalFail }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column sortable :label="$t('cluster.detail.security.start_time')" min-width="100" prop="startTime" fix>
+      <el-table-column sortable :label="$t('cluster.detail.security.start_time')" width="148" prop="startTime" fix>
         <template v-slot:default="{row}">
-          {{ row.startTime | datetimeFormat }}
+          <span class="ko-time-cell">{{ row.startTime | datetimeFormat }}</span>
         </template>
       </el-table-column>
-      <el-table-column sortable :label="$t('cluster.detail.security.end_time')" min-width="100" prop="endTime" fix>
+      <el-table-column sortable :label="$t('cluster.detail.security.end_time')" width="148" prop="endTime" fix>
         <template v-slot:default="{row}">
-          <span v-if="row.status !=='Running'">{{ row.endTime | datetimeFormat }}</span>
-          <span v-if="row.status ==='Running'">-</span>
+          <span v-if="row.status !== 'Running'" class="ko-time-cell">{{ row.endTime | datetimeFormat }}</span>
+          <span v-else class="ko-time-cell">-</span>
         </template>
       </el-table-column>
-      <el-table-column sortable :label="$t('commons.table.status')" min-width="100" prop="status" fix>
+      <el-table-column sortable :label="$t('commons.table.status')" width="108" prop="status" fix>
         <template v-slot:default="{row}">
-          <span v-if="row.status !== 'Failed'">{{ row.status }}
-            <i v-if="row.status === 'Running'" class="el-icon-loading"/>
+          <span v-if="row.status === 'Success'" class="ko-status-pill is-success">
+            <span class="ko-status-dot" aria-hidden="true"></span>
+            <span>{{ row.status }}</span>
           </span>
-          <el-tooltip v-else class="item" effect="dark" :content="row.message" placement="top-start">
-            <span style="color: red">{{ row.status }}</span>
-          </el-tooltip>
+          <span v-else-if="row.status === 'Running'" class="ko-status-pill is-running">
+            <i class="el-icon-loading" aria-hidden="true"></i>
+            <span>{{ row.status }}</span>
+          </span>
+          <button v-else-if="row.status === 'Failed'" type="button" class="ko-status-pill is-danger is-clickable" @click="openErrorDialog(row)">
+            <span class="ko-status-dot" aria-hidden="true"></span>
+            <span>{{ row.status }}</span>
+            <i class="el-icon-arrow-right ko-status-action-icon" aria-hidden="true"></i>
+          </button>
+          <span v-else class="ko-status-pill is-neutral">{{ row.status }}</span>
         </template>
       </el-table-column>
 
-      <fu-table-operations :buttons="buttons" :label="$t('commons.table.action')" fix/>
+      <fu-table-operations :buttons="buttons" :label="$t('commons.table.action')" width="68" fix />
     </complex-table>
 
-    <el-dialog :title="$t('cluster.detail.security.create_task')" width="30%" :visible.sync="dialogCreateVisible">
-      <el-form label-position='left' :model="createForm" ref="createForm" label-width="110px">
+    <el-dialog :title="$t('cluster.detail.security.create_task')" width="460px" :visible.sync="dialogCreateVisible" append-to-body>
+      <el-form label-position="left" :model="createForm" ref="createForm" label-width="110px">
         <el-form-item :label="$t('cluster.scan_policy')">
-          <el-select style="width: 80%" v-model="createForm.policy" :placeholder="$t('commons.validate.select')">
-            <el-option
-              v-for="item in policyOptions"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value">
-            </el-option>
+          <el-select style="width: 100%" v-model="createForm.policy" :placeholder="$t('commons.validate.select')">
+            <el-option v-for="item in policyOptions" :key="item.value" :label="item.label" :value="item.value"></el-option>
           </el-select>
         </el-form-item>
       </el-form>
       <span slot="footer" class="dialog-footer">
-      <el-button @click="dialogCreateVisible = false">{{ $t('commons.button.cancel') }}</el-button>
-      <el-button type="primary" @click="cisCreate">{{ $t('commons.button.submit') }}</el-button>
+        <el-button @click="dialogCreateVisible = false">{{ $t('commons.button.cancel') }}</el-button>
+        <el-button type="primary" :loading="submitLoading" @click="cisCreate">{{ $t('commons.button.submit') }}</el-button>
       </span>
     </el-dialog>
 
+    <el-dialog :title="$t('commons.button.error_msg')" width="600px" :visible.sync="dialogErrorVisible" append-to-body>
+      <pre class="ko-log-block">{{ currentError || '-' }}</pre>
+      <span slot="footer" class="dialog-footer">
+        <el-button @click="dialogErrorVisible = false">{{ $t('commons.button.close') }}</el-button>
+      </span>
+    </el-dialog>
 
-    <el-dialog :title="$t('cluster.detail.security.cis_result')" width="85%" :visible.sync="dialogDetailVisible">
-      <el-row style="height: 500px">
+    <el-dialog :title="$t('cluster.detail.security.cis_result')" width="86%" :visible.sync="dialogDetailVisible" append-to-body>
+      <div class="cis-detail-layout">
+        <div class="cis-sidebar">
+          <div class="ko-kv-grid cis-meta-grid">
+            <div class="ko-kv-item"><span class="ko-kv-label">{{ $t('cluster.cluster') + $t('cluster.creation.name') }}</span><span class="ko-kv-value">{{ taskInfo.clusterName }}</span></div>
+            <div class="ko-kv-item"><span class="ko-kv-label">{{ $t('cluster.cluster') + $t('cluster.creation.version') }}</span><span class="ko-kv-value ko-mono">{{ taskInfo.clusterVersion }}</span></div>
+            <div class="ko-kv-item"><span class="ko-kv-label">{{ $t('cluster.scan_policy') }}</span><span class="ko-kv-value ko-mono">{{ taskInfo.policy }}</span></div>
+            <div class="ko-kv-item"><span class="ko-kv-label">{{ $t('commons.table.create_time') }}</span><span class="ko-kv-value ko-mono">{{ taskInfo.createdAt | datetimeFormat }}</span></div>
+          </div>
+          <div id="chart" class="cis-chart"></div>
+        </div>
+        <div class="cis-content">
+          <div class="cis-filter-bar">
+            <el-select @change="onFilterChange" v-model="levelFilter" multiple size="small" placeholder="Filter by status (PASS / INFO / WARN / FAIL)" class="cis-filter-select">
+              <el-option v-for="item in filterOptions" :key="item.value" :label="item.key" :value="item.value"></el-option>
+            </el-select>
+            <el-button type="primary" plain size="small" icon="el-icon-download" @click="onDownloadReport(taskInfo.id)">YAML</el-button>
+          </div>
 
-        <el-col :span="8" style="padding: 1% 2%;bottom: 0">
-          <table style="border-collapse:separate; border-spacing:0px 10px;margin-left: 8px;margin-bottom: 20px">
-            <tr>
-              <th>{{ $t('cluster.cluster') + $t('cluster.creation.name') }}:</th>
-              <td style="padding-left: 20px">{{ taskInfo.clusterName }}</td>
-            </tr>
-            <tr>
-              <th>{{ $t('cluster.cluster') + $t('cluster.creation.version') }}:</th>
-              <td style="padding-left: 20px">{{ taskInfo.clusterVersion }}</td>
-            </tr>
-            <tr>
-              <th>{{ $t('cluster.scan_policy') }}:</th>
-              <td style="padding-left: 20px">{{ taskInfo.policy }}</td>
-            </tr>
-            <tr>
-              <th>{{ $t('commons.table.create_time') }}:</th>
-              <td style="padding-left: 20px">{{ taskInfo.createdAt | datetimeFormat }}</td>
-            </tr>
-          </table>
-          <div id="chart" :style="{width: '280px', height: '280px'}"></div>
-        </el-col>
-        <el-col :span=16 style="height: 100%">
-          <el-select @change="onFilterChange" v-model="levelFilter" multiple placeholder="Search" style="width: 93%">
-            <el-option
-              v-for="item in filterOptions"
-              :key="item.value"
-              :label="item.key"
-              :value="item.value">
-            </el-option>
-          </el-select>
-          &nbsp;
-          <el-button type="primary" size="small" @click="onDownloadReport(taskInfo.id)"><i
-            class="el-icon-download"></i>
-          </el-button>
-
-          <el-scrollbar style="height:100%">
-            <div v-for="(node,index) in nodeList" :key="index">
-              <div v-if="!hiddenNode(node)">
-                <h3>{{ node.text }}</h3>
-                <div v-for="(test,index) in node.tests" :key="index">
-                  <div v-if="test.results.length>0">
-                    <h4>{{ " " + test.section + " " + test.desc }}</h4>
-                    <el-table
-                      :data="test.results"
-                      style="width: 100%">
+          <div class="cis-results-scroll">
+            <div v-for="(node, index) in nodeList" :key="index">
+              <div v-if="!hiddenNode(node)" class="cis-control-group">
+                <h3 class="cis-group-title">{{ node.text }}</h3>
+                <div v-for="(test, tIdx) in node.tests" :key="tIdx">
+                  <div v-if="test.results.length > 0" class="cis-section">
+                    <h4 class="cis-section-title">{{ test.section }} {{ test.desc }}</h4>
+                    <el-table :data="test.results" size="small" border style="width: 100%">
                       <el-table-column type="expand">
                         <template slot-scope="props">
-                          <table style="border-collapse:separate; border-spacing:0px 10px;">
-                            <tr>
-                              <th>number:</th>
-                              <th style="padding-left: 20px">{{ props.row.test_number }}</th>
-                            </tr>
-                            <tr>
-                              <th>status:</th>
-                              <th style="padding-left: 20px">{{ props.row.status }}</th>
-                            </tr>
-                            <tr>
-                              <th>description:</th>
-                              <th style="padding-left: 20px">{{ props.row.test_desc }}</th>
-                            </tr>
-                            <tr>
-                              <th>remediation:</th>
-                              <th style="padding-left: 20px">{{ props.row.remediation }}</th>
-                            </tr>
+                          <table class="myTable ko-dialog-table">
+                            <tbody>
+                              <tr><td>Number</td><td class="ko-mono">{{ props.row.test_number }}</td></tr>
+                              <tr><td>Status</td><td><el-tag size="mini" effect="plain" :type="getTagTypeByStatus(props.row.status)">{{ props.row.status }}</el-tag></td></tr>
+                              <tr><td>Description</td><td>{{ props.row.test_desc }}</td></tr>
+                              <tr><td>Remediation</td><td><pre class="cis-remediation">{{ props.row.remediation || '-' }}</pre></td></tr>
+                            </tbody>
                           </table>
                         </template>
                       </el-table-column>
-                      <el-table-column
-                        label="status"
-                        prop="status" fix>
+                      <el-table-column label="Status" prop="status" width="90" fix>
                         <template v-slot:default="{row}">
-                          <el-tag effect="plain" :type="getTagTypeByStatus(row.status)">{{ row.status }}</el-tag>
+                          <el-tag size="mini" effect="plain" :type="getTagTypeByStatus(row.status)">{{ row.status }}</el-tag>
                         </template>
                       </el-table-column>
-
-                      <el-table-column
-                        label="number"
-                        prop="test_number">
+                      <el-table-column label="Number" prop="test_number" width="96">
+                        <template v-slot:default="{row}">
+                          <span class="ko-mono">{{ row.test_number }}</span>
+                        </template>
                       </el-table-column>
-                      <el-table-column
-                        label="desc"
-                        prop="test_desc">
-                      </el-table-column>
+                      <el-table-column label="Description" prop="test_desc" />
                     </el-table>
                   </div>
                 </div>
               </div>
             </div>
-
-          </el-scrollbar>
-        </el-col>
-      </el-row>
-
+          </div>
+        </div>
+      </div>
     </el-dialog>
   </div>
 </template>
@@ -227,6 +194,8 @@ export default {
       passPercent: 0,
       dialogDetailVisible: false,
       dialogCreateVisible: false,
+      dialogErrorVisible: false,
+      currentError: "",
       nodeList: [],
       oNodeList: [],
       createForm: {
@@ -260,7 +229,7 @@ export default {
           orient: 'vertical',
           left: 'left'
         },
-        color: ["#87cb16", "#99adff", "#ffdbae", "#fb404b"],
+        color: ["#16A34A", "#2563EB", "#D97706", "#DC2626"],
         series: [
           {
             type: 'pie',
@@ -302,6 +271,10 @@ export default {
         policy: "auto"
       }
       this.dialogCreateVisible = true
+    },
+    openErrorDialog(row) {
+      this.currentError = row.message || ""
+      this.dialogErrorVisible = true
     },
     cisCreate() {
       this.submitLoading = true
@@ -434,12 +407,91 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.dialog {
-  height: 450px;
+.cis-count-tag {
+  cursor: pointer;
+  font-family: var(--ko-font-mono);
+  min-width: 34px;
+  text-align: center;
+}
 
-  ::v-deep .el-scrollbar__wrap {
-    height: 100%;
-    overflow-x: hidden;
+.cis-detail-layout {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 20px;
+  height: 540px;
+
+  @media (max-width: 960px) {
+    grid-template-columns: 1fr;
+    height: auto;
   }
+}
+
+.cis-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cis-meta-grid {
+  grid-template-columns: 1fr;
+}
+
+.cis-chart {
+  width: 100%;
+  height: 260px;
+}
+
+.cis-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.cis-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.cis-filter-select {
+  flex: 1;
+}
+
+.cis-results-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.cis-control-group {
+  margin-bottom: 18px;
+}
+
+.cis-group-title {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ko-ink-1);
+}
+
+.cis-section {
+  margin-bottom: 14px;
+}
+
+.cis-section-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ko-ink-2);
+}
+
+.cis-remediation {
+  margin: 0;
+  font-family: var(--ko-font-mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--ko-ink-2);
 }
 </style>

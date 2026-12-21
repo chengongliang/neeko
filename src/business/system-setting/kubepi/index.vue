@@ -1,27 +1,20 @@
 <template>
-  <div>
-    <el-alert :title="$t('automatic.kubepi_admin_help')" type="info" />
-    <br>
-    <el-col :span="1"><br /></el-col>
-    <el-col :span="12">
-      <div class="grid-content bg-purple-light">
-        <el-form ref="form" v-loading="loading" label-position="left" :rules="rules" :model="form" label-width="120px">
-          <el-form-item style="width: 100%" :label="$t('login.username') ">
-            <span>admin</span>
-          </el-form-item>
-          <el-form-item style="width: 100%" :label="$t('login.password')" prop="bindPassword">
-            <el-input @input="attachable = false" :placeholder="$t('setting.kubepi_password_help')" type="password" show-password v-model="form.bindPassword"></el-input>
-          </el-form-item>
-          <div style="float: right">
-            <el-form-item>
-              <el-button v-if="!attachable" @click="testConnection" v-preventReClick>{{ $t("commons.button.test_connection") }}</el-button>
-              <el-button v-if="attachable" type="primary" @click="onSubmit" v-preventReClick>{{$t('commons.button.submit')}}</el-button>
-            </el-form-item>
-          </div>
-        </el-form>
-      </div>
-    </el-col>
-    <el-col :span="4"><br /></el-col>
+  <div class="kubepi-setting">
+    <el-alert :title="$t('automatic.kubepi_admin_help')" type="info" show-icon :closable="false" class="setting-alert" />
+    <div class="ko-form-panel kubepi-form-panel">
+      <el-form ref="form" v-loading="loading" label-position="left" :rules="rules" :model="form" label-width="110px">
+        <el-form-item :label="$t('login.username')">
+          <span class="ko-code-inline">admin</span>
+        </el-form-item>
+        <el-form-item :label="$t('login.password')" prop="bindPassword">
+          <el-input @input="attachable = false" :placeholder="$t('setting.kubepi_password_help')" type="password" show-password v-model="form.bindPassword"></el-input>
+        </el-form-item>
+        <div class="ko-form-footer">
+          <el-button v-if="!attachable" type="primary" plain @click="testConnection" v-preventReClick>{{ $t("commons.button.test_connection") }}</el-button>
+          <el-button v-if="attachable" type="primary" :loading="loading" @click="onSubmit" v-preventReClick>{{ $t('commons.button.submit') }}</el-button>
+        </div>
+      </el-form>
+    </div>
   </div>
 </template>
 
@@ -93,5 +86,12 @@ export default {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+.setting-alert {
+  margin-bottom: 16px;
+}
+
+.kubepi-form-panel {
+  max-width: 560px;
+}
 </style>

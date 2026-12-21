@@ -1,13 +1,17 @@
 <template>
   <div>
-    <el-alert  v-if="alertShow === 'true'">
-      <el-button type="text" icon="el-icon-setting" @click="toTools">{{ $t("cluster.detail.log.log_help") }}</el-button>
-    </el-alert>
+    <div v-if="alertShow === 'true'" class="ko-empty-guide">
+      <div class="ko-empty-guide__icon">
+        <i class="el-icon-document" aria-hidden="true"></i>
+      </div>
+      <div class="ko-empty-guide__text">{{ $t("cluster.detail.log.log_help") }}</div>
+      <el-button size="small" type="primary" icon="el-icon-setting" @click="toTools">{{ $t("cluster.detail.tag.tool") }}</el-button>
+    </div>
     <div v-if="hasLogging === 'true'">
-        <logging :indexPrefix="indexPrefix" />
+      <logging :indexPrefix="indexPrefix" />
     </div>
     <div v-if="hasLoki === 'true'">
-        <loki />
+      <loki />
     </div>
   </div>
 </template>

@@ -1,86 +1,91 @@
 <template>
-  <layout-content>
-    <el-button-group>
-      <el-tooltip class="item" effect="dark" :content="$t('task.cluster_task_help')" placement="bottom-start">
-        <el-button icon="el-icon-tickets" @click="search('cluster')">{{ $t('task.cluster_task') }}</el-button>
-      </el-tooltip>
-      <el-tooltip class="item" effect="dark" :content="$t('task.component_task_help')" placement="bottom-start">
-        <el-button icon="el-icon-document-copy" @click="search('component')">{{ $t('task.component_task') }}</el-button>
-      </el-tooltip>
-    </el-button-group>
+  <div>
     <complex-table :key="refresh" :data="data" :pagination-config="paginationConfig" @search="search" v-loading="loading" :fit="true">
-      <el-table-column sortable prop="tasklogs.type" v-if="searchForm.logtype === 'cluster'" min-width="150" :label="$t('cluster.detail.tag.task')">
+      <template #header>
+        <el-button-group>
+          <el-tooltip effect="dark" :content="$t('task.cluster_task_help')" placement="bottom-start">
+            <el-button size="small" :type="searchForm.logtype === 'cluster' ? 'primary' : 'default'" icon="el-icon-tickets" @click="switchLogType('cluster')">{{ $t('task.cluster_task') }}</el-button>
+          </el-tooltip>
+          <el-tooltip effect="dark" :content="$t('task.component_task_help')" placement="bottom-start">
+            <el-button size="small" :type="searchForm.logtype === 'component' ? 'primary' : 'default'" icon="el-icon-document-copy" @click="switchLogType('component')">{{ $t('task.component_task') }}</el-button>
+          </el-tooltip>
+        </el-button-group>
+      </template>
+
+      <el-table-column sortable prop="tasklogs.type" v-if="searchForm.logtype === 'cluster'" min-width="200" :label="$t('cluster.detail.tag.task')">
         <template v-slot:default="{row}">
-          <el-link style="font-size: 12px" type="info" @click="getDetailInfo(row)">{{ $t(`task.${row.tasklogs.type}`) }}</el-link>
+          <el-link type="info" @click="getDetailInfo(row)">{{ $t(`task.${row.tasklogs.type}`) }}</el-link>
         </template>
       </el-table-column>
-      <el-table-column sortable prop="tasklogs.type" v-if="searchForm.logtype !== 'cluster'" min-width="150" :label="$t('cluster.detail.tag.task')">
+      <el-table-column sortable prop="tasklogs.type" v-if="searchForm.logtype !== 'cluster'" min-width="200" :label="$t('cluster.detail.tag.task')">
         <template v-slot:default="{row}">
-          <el-link style="font-size: 12px" type="info" @click="openXterm(row)">{{ loadName(row) }}</el-link>
+          <el-link type="info" @click="openXterm(row)">{{ loadName(row) }}</el-link>
         </template>
       </el-table-column>
-      <el-table-column sortable prop="tasklogs.phase" :label="$t('commons.table.status')" min-width="60">
+      <el-table-column sortable prop="tasklogs.phase" :label="$t('commons.table.status')" width="144">
         <template v-slot:default="{row}">
-          <div v-if="row.tasklogs.phase === 'FAILED'">
-            <span class="iconfont iconerror" style="color: #FA4147"></span> &nbsp; &nbsp; &nbsp;
-            <el-link type="info" @click="getStatus(row)">{{ $t("commons.status.FAILED") }}</el-link>
-          </div>
-          <div v-if="row.tasklogs.phase === 'SUCCESS'">
-            <span class="iconfont iconduihao" style="color: #32B350"></span> &nbsp; &nbsp; &nbsp;
-            {{ $t("commons.status.SUCCESS") }}
-          </div>
-          <span v-if="row.tasklogs.phase === 'RUNNING'">
-            <i class="el-icon-loading" />{{ $t("commons.status.RUNNING") }}
+          <button v-if="row.tasklogs.phase === 'FAILED'" type="button" class="ko-status-pill is-danger is-clickable" @click="getStatus(row)">
+            <span class="ko-status-dot" aria-hidden="true"></span>
+            <span>{{ $t("commons.status.FAILED") }}</span>
+            <i class="el-icon-arrow-right ko-status-action-icon" aria-hidden="true"></i>
+          </button>
+          <span v-else-if="row.tasklogs.phase === 'SUCCESS'" class="ko-status-pill is-success">
+            <span class="ko-status-dot" aria-hidden="true"></span>
+            <span>{{ $t("commons.status.SUCCESS") }}</span>
           </span>
+          <span v-else-if="row.tasklogs.phase === 'RUNNING'" class="ko-status-pill is-running">
+            <i class="el-icon-loading" aria-hidden="true"></i>
+            <span>{{ $t("commons.status.RUNNING") }}</span>
+          </span>
+          <span v-else class="ko-status-pill is-neutral">{{ row.tasklogs.phase }}</span>
         </template>
       </el-table-column>
-      <el-table-column sortable :label="$t('commons.search.time_start')" prop="tasklogs.startTime" min-width="80">
+      <el-table-column sortable :label="$t('commons.search.time_start')" prop="tasklogs.startTime" width="160">
         <template v-slot:default="{row}">
-          {{ row.tasklogs.startTime | timeStampFormat }}
+          <span class="ko-time-cell">{{ row.tasklogs.startTime | timeStampFormat }}</span>
         </template>
       </el-table-column>
-      <el-table-column sortable :label="$t('commons.search.time_end')" prop="tasklogs.endTime" min-width="80">
+      <el-table-column sortable :label="$t('commons.search.time_end')" prop="tasklogs.endTime" width="160">
         <template v-slot:default="{row}">
-          <span v-if="row.tasklogs.endTime === 0"> - </span>
-          <span v-else>{{ row.tasklogs.endTime | timeStampFormat }}</span>
+          <span v-if="row.tasklogs.endTime === 0" class="ko-time-cell">-</span>
+          <span v-else class="ko-time-cell">{{ row.tasklogs.endTime | timeStampFormat }}</span>
         </template>
       </el-table-column>
-      <el-table-column sortable :sort-method="sortFunc" :label="$t('commons.table.spend_time')" min-width="60">
+      <el-table-column sortable :sort-method="sortFunc" :label="$t('commons.table.spend_time')" width="110">
         <template v-slot:default="{row}">
-          {{ loadTimeSpend(row.tasklogs.startTime, row.tasklogs.endTime) }}
+          <span class="ko-code-inline">{{ loadTimeSpend(row.tasklogs.startTime, row.tasklogs.endTime) }}</span>
         </template>
       </el-table-column>
     </complex-table>
 
-    <el-dialog :title="$t('commons.button.error_msg')" width="50%" :visible.sync="dialogVisible">
+    <el-dialog :title="$t('commons.button.error_msg')" width="680px" :visible.sync="dialogVisible" append-to-body>
       <template slot="title">
-        <div v-if="formatMsgs.failed">{{formatMsgs.name}}</div>
+        <span class="el-dialog__title">{{ formatMsgs.failed ? formatMsgs.name : $t('commons.button.error_msg') }}</span>
       </template>
       <div v-if="formatMsgs.type !== 'unFormat'">
         <el-collapse v-model="activeNames">
           <el-collapse-item v-if="formatMsgs.info.msg" title="message" name="1">
-            <div style="margin-top: 10px"><span style="white-space: pre-wrap;">{{ formatMsgs.info.msg }}</span></div>
+            <pre class="ko-log-block">{{ formatMsgs.info.msg }}</pre>
           </el-collapse-item>
           <el-collapse-item v-if="formatMsgs.info.stderr" title="stderr" name="2">
-            <div style="margin-top: 10px"><span style="white-space: pre-wrap;">{{formatMsgs.info.stderr }}</span></div>
+            <pre class="ko-log-block">{{ formatMsgs.info.stderr }}</pre>
           </el-collapse-item>
           <el-collapse-item v-if="formatMsgs.info.stdout" title="stdout" name="3">
-            <div style="margin-top: 10px"><span style="white-space: pre-wrap;">{{formatMsgs.info.stdout }}</span></div>
+            <pre class="ko-log-block">{{ formatMsgs.info.stdout }}</pre>
           </el-collapse-item>
         </el-collapse>
       </div>
       <div v-else>
-        <div><span style="white-space: pre-wrap;">{{formatMsgs.info | errorFormat }}</span></div>
+        <pre class="ko-log-block">{{ formatMsgs.info | errorFormat }}</pre>
       </div>
       <div slot="footer" class="dialog-footer">
-        <el-button size="small" @click="dialogVisible = false">{{ $t("commons.button.cancel") }}</el-button>
+        <el-button size="small" @click="dialogVisible = false">{{ $t("commons.button.close") }}</el-button>
       </div>
     </el-dialog>
-  </layout-content>
+  </div>
 </template>
 
 <script>
-import LayoutContent from "@/components/layout/LayoutContent"
 import { getTasks } from "@/api/cluster/tasks"
 import ComplexTable from "@/components/complex-table"
 import { openLoggerWithID } from "@/api/cluster/tasks"
@@ -89,7 +94,7 @@ import { sortCommon } from "@/utils/sort"
 
 export default {
   name: "ClusterTask",
-  components: { ComplexTable, LayoutContent },
+  components: { ComplexTable },
   data() {
     return {
       sortFunc: sortCommon,
@@ -115,16 +120,30 @@ export default {
     }
   },
   methods: {
+    switchLogType(type) {
+      if (this.searchForm.logtype === type) {
+        return
+      }
+      this.searchForm.logtype = type
+      this.paginationConfig.currentPage = 1
+      this.search()
+    },
     search(type) {
-      this.searchForm.logtype = type ? type : "cluster"
+      if (type === "cluster" || type === "component") {
+        this.searchForm.logtype = type
+      }
       this.loading = true
       const { currentPage, pageSize } = this.paginationConfig
-      getTasks(currentPage, pageSize, this.clusterName, this.searchForm.logtype).then((data) => {
-        this.loading = false
-        this.data = data.items
-        this.paginationConfig.total = data.total
-        this.refresh = !this.refresh
-      })
+      getTasks(currentPage, pageSize, this.clusterName, this.searchForm.logtype)
+        .then((data) => {
+          this.loading = false
+          this.data = data.items || []
+          this.paginationConfig.total = data.total || 0
+          this.refresh = !this.refresh
+        })
+        .catch(() => {
+          this.loading = false
+        })
     },
     openXterm(row) {
       if (row.tasklogs.type.indexOf(" (enable)") !== -1) {
@@ -144,7 +163,7 @@ export default {
       if (end == 0) {
         return "-"
       }
-      return end - start + " S"
+      return end - start + " s"
     },
     loadName(task) {
       if (task.tasklogs.type.indexOf("disable") !== -1) {

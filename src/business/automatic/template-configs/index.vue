@@ -1,64 +1,53 @@
 <template>
   <layout-content :header="$t('automatic.template_config.name')" v-loading="loading">
-    <complex-table :data="data" :pagination-config="paginationConfig" :search-config="searchConfig" @search="search"
-                   :selects.sync="selects" >
+    <complex-table
+      :data="data"
+      :pagination-config="paginationConfig"
+      :search-config="searchConfig"
+      @search="search"
+      :selects.sync="selects"
+    >
       <template #header>
-        <el-button-group>
-          <el-button size="small" @click="create()">
+        <div class="ko-toolbar-actions">
+          <el-button size="small" type="primary" icon="el-icon-plus" @click="create()">
             {{ $t("commons.button.create") }}
           </el-button>
-          <el-button size="small" @click="del()" :disabled="selects.length===0">
+          <el-button size="small" type="danger" plain icon="el-icon-delete" @click="del()" :disabled="selects.length === 0">
             {{ $t("commons.button.delete") }}
           </el-button>
-        </el-button-group>
+        </div>
       </template>
-      <el-table-column type="selection" fix></el-table-column>
-      <el-table-column sortable prop="name" :label="$t('commons.table.name')" mix-width="100">
+      <el-table-column type="selection" width="44" fix></el-table-column>
+      <el-table-column sortable prop="name" :label="$t('commons.table.name')" min-width="150" show-overflow-tooltip>
         <template v-slot:default="{ row }">
           <el-link type="info" @click="openDetailPage(row)">{{ row.name }}</el-link>
         </template>
       </el-table-column>
-      <el-table-column sortable prop="type" :label="$t('commons.table.type')" mix-width="100">
+      <el-table-column sortable prop="type" :label="$t('commons.table.type')" min-width="140">
         <template v-slot:default="{row}">
           <cloud-providers :provider="row.type"></cloud-providers>
         </template>
       </el-table-column>
-      <el-table-column sortable prop="createdAt" :label="$t('commons.table.create_time')">
-        <template v-slot:default="{ row }">{{ row.createdAt | datetimeFormat }}</template>
+      <el-table-column sortable prop="createdAt" :label="$t('commons.table.create_time')" width="154">
+        <template v-slot:default="{ row }"><span class="ko-time-cell">{{ row.createdAt | datetimeFormat }}</span></template>
       </el-table-column>
-      <fu-table-operations :buttons="buttons" :label="$t('commons.table.action')"/>
+      <fu-table-operations :buttons="buttons" :label="$t('commons.table.action')" width="110" />
     </complex-table>
-    <el-dialog :title="$t('automatic.detail')" :visible.sync="openDetail">
-      <div style=" text-align: center;">
-        <div align="center" style="margin-top: 15px">
-          <table style="width: 90%" class="myTable">
-            <tr>
-              <td>{{ $t("commons.table.name") }}</td>
-              <td>{{ item.name }}</td>
-            </tr>
-            <tr>
-              <td>{{ $t("automatic.cloud_provider") }}</td>
-              <td>{{ item.type }}</td>
-            </tr>
-            <tr>
-              <td>{{ $t("automatic.template_config.template_name") }}</td>
-              <td>{{ item.config.name }}</td>
-            </tr>
-            <tr v-if="item.type==='vSphere'">
-              <td>{{ $t("automatic.template_config.vmdk_path") }}</td>
-              <td>{{ item.config.vmdk_path }}</td>
-            </tr>
-            <tr v-if="item.type==='vSphere'">
-              <td>{{ $t("automatic.template_config.ovf_path") }}</td>
-              <td>{{ item.config.ovf_path }}</td>
-            </tr>
-            <tr v-if="item.type==='OpenStack'">
-              <td>{{ $t("automatic.template_config.qcow2_path") }}</td>
-              <td>{{ item.config.qcow2_path }}</td>
-            </tr>
-          </table>
-        </div>
-      </div>
+
+    <el-dialog :title="$t('automatic.detail')" width="580px" :visible.sync="openDetail" append-to-body>
+      <table class="myTable ko-dialog-table">
+        <tbody>
+          <tr><td>{{ $t("commons.table.name") }}</td><td>{{ item.name }}</td></tr>
+          <tr><td>{{ $t("automatic.cloud_provider") }}</td><td>{{ item.type }}</td></tr>
+          <tr><td>{{ $t("automatic.template_config.template_name") }}</td><td>{{ item.config.name }}</td></tr>
+          <tr v-if="item.type === 'vSphere'"><td>{{ $t("automatic.template_config.vmdk_path") }}</td><td class="ko-mono">{{ item.config.vmdk_path }}</td></tr>
+          <tr v-if="item.type === 'vSphere'"><td>{{ $t("automatic.template_config.ovf_path") }}</td><td class="ko-mono">{{ item.config.ovf_path }}</td></tr>
+          <tr v-if="item.type === 'OpenStack'"><td>{{ $t("automatic.template_config.qcow2_path") }}</td><td class="ko-mono">{{ item.config.qcow2_path }}</td></tr>
+        </tbody>
+      </table>
+      <span slot="footer" class="dialog-footer">
+        <el-button @click="openDetail = false">{{ $t("commons.button.close") }}</el-button>
+      </span>
     </el-dialog>
   </layout-content>
 </template>
@@ -128,8 +117,8 @@ export default {
   methods: {
     search (condition) {
       this.loading = true
-      const { currentPage, PageSize } = this.paginationConfig
-      searchTemplates(currentPage, PageSize, condition).then(res => {
+      const { currentPage, pageSize } = this.paginationConfig
+      searchTemplates(currentPage, pageSize, condition).then(res => {
         this.loading = false
         this.data = res.items
         this.paginationConfig.total = res.total

@@ -1,69 +1,59 @@
 <template>
-  <el-row>
+  <div>
     <complex-table
-            :data="data"
-            :pagination-config="paginationConfig"
-            v-loading="loading"
-            :selects.sync="selects"
-            @search="getMemberList">
+      :data="data"
+      :pagination-config="paginationConfig"
+      v-loading="loading"
+      :selects.sync="selects"
+      @search="getMemberList"
+    >
       <template #header>
-        <el-button-group>
-          <el-button size="small" @click="openCreate()" v-permission="['ADMIN']">
+        <div class="ko-toolbar-actions">
+          <el-button size="small" type="primary" icon="el-icon-plus" @click="openCreate()" v-permission="['ADMIN']">
             {{ $t("commons.button.create") }}
           </el-button>
-          <el-button size="small" @click="openDelete" :disabled="selects.length===0" v-permission="['ADMIN']">{{
-              $t("commons.button.delete")
-            }}
+          <el-button size="small" type="danger" plain icon="el-icon-delete" @click="openDelete" :disabled="selects.length === 0" v-permission="['ADMIN']">
+            {{ $t("commons.button.delete") }}
           </el-button>
-        </el-button-group>
+        </div>
       </template>
-      <el-table-column type="selection" fix></el-table-column>
-      <el-table-column sortable prop="username" :label="$t('commons.table.name')" mix-width="100">
-        <template v-slot:default="{ row }">{{ row.username }}</template>
-      </el-table-column>
-      <el-table-column sortable prop="email" :label="$t('user.email')" mix-width="100">
-        <template v-slot:default="{ row }">{{ row.email }}</template>
-      </el-table-column>
-      <el-table-column sortable prop="role" :label="$t('user.role')">
+      <el-table-column type="selection" width="44" fix></el-table-column>
+      <el-table-column sortable prop="username" :label="$t('commons.table.name')" min-width="120" show-overflow-tooltip />
+      <el-table-column sortable prop="email" :label="$t('user.email')" min-width="170" show-overflow-tooltip />
+      <el-table-column sortable prop="role" :label="$t('user.role')" width="130">
         <template v-slot:default="{ row }">
-            {{ $t("project." + row.role) }}
+          <el-tag size="mini" type="info">{{ $t("project." + row.role) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column sortable prop="createdAt" :label="$t('commons.table.create_time')">
-        <template v-slot:default="{ row }">{{ row.createdAt | datetimeFormat }}</template>
+      <el-table-column sortable prop="createdAt" :label="$t('commons.table.create_time')" width="154">
+        <template v-slot:default="{ row }">
+          <span class="ko-time-cell">{{ row.createdAt | datetimeFormat }}</span>
+        </template>
       </el-table-column>
     </complex-table>
-    <el-dialog
-            :visible="openCreatePage"
-            :title="title"
-            width="30%"
-            @close="cancel">
+    <el-dialog :visible="openCreatePage" :title="title" width="460px" @close="cancel" append-to-body>
       <el-select
-              v-model="form.names"
-              size="medium"
-              multiple
-              filterable
-              remote
-              reserve-keyword
-              :placeholder="$t('project.key_words')"
-              :remote-method="getUsers"
-              :loading="searchUserLoading"
-              style="width:100%">
-        <el-option
-                v-for="(item,index) in users"
-                :key="index"
-                :label="item"
-                :value="item">
-        </el-option>
+        v-model="form.names"
+        size="medium"
+        multiple
+        filterable
+        remote
+        reserve-keyword
+        :placeholder="$t('project.key_words')"
+        :remote-method="getUsers"
+        :loading="searchUserLoading"
+        style="width: 100%"
+      >
+        <el-option v-for="(item, index) in users" :key="index" :label="item" :value="item"></el-option>
       </el-select>
       <template #footer>
-    <span class="dialog-footer">
-      <el-button @click="cancel">{{ $t("commons.button.cancel") }}</el-button>
-      <el-button type="primary" @click="submit" v-preventReClick>{{ $t("commons.button.submit") }}</el-button>
-    </span>
+        <span class="dialog-footer">
+          <el-button @click="cancel">{{ $t("commons.button.cancel") }}</el-button>
+          <el-button type="primary" @click="submit" v-preventReClick>{{ $t("commons.button.submit") }}</el-button>
+        </span>
       </template>
     </el-dialog>
-  </el-row>
+  </div>
 </template>
 
 <script>

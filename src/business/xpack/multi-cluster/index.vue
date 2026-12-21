@@ -10,41 +10,41 @@
 
     <complex-table :data="data" :search-config="searchConfig" :selects.sync="selects"
                    :pagination-config="paginationConfig" @search="search">
-      <template #toolbar>
-        <el-button-group>
-          <el-button size="small" @click="create()">{{$t('commons.button.create')}}</el-button>
-        </el-button-group>
+      <template #header>
+        <div class="ko-toolbar-actions">
+          <el-button size="small" type="primary" icon="el-icon-plus" @click="create()">{{$t('commons.button.create')}}</el-button>
+        </div>
       </template>
-      <el-table-column type="selection" fix></el-table-column>
-      <el-table-column :label="$t('commons.table.name')" mix-width="100" fix>
+      <el-table-column type="selection" width="44" fix></el-table-column>
+      <el-table-column :label="$t('commons.table.name')" min-width="140" show-overflow-tooltip prop="name" fix />
+      <el-table-column :label="$t('multi_cluster.address')" min-width="200" show-overflow-tooltip prop="source" fix>
+        <template v-slot:default="{row}"><span class="ko-mono">{{ row.source }}</span></template>
+      </el-table-column>
+      <el-table-column :label="$t('commons.table.status')" width="136">
         <template v-slot:default="{row}">
-          {{row.name}}
+          <span v-if="row.status === 'Running'" class="ko-status-pill is-success">
+            <span class="ko-status-dot" aria-hidden="true"></span>
+            <span>{{ $t("commons.status.running") }}</span>
+          </span>
+          <span v-else-if="row.status === 'Initializing'" class="ko-status-pill is-running">
+            <i class="el-icon-loading" aria-hidden="true"></i>
+            <span>{{ $t("commons.status.initializing") }}</span>
+          </span>
+          <button v-else-if="row.status === 'Failed'" type="button" class="ko-status-pill is-danger is-clickable" @click="showErrorMessage(row)">
+            <span class="ko-status-dot" aria-hidden="true"></span>
+            <span>{{ $t("commons.status.failed") }}</span>
+            <i class="el-icon-arrow-right ko-status-action-icon" aria-hidden="true"></i>
+          </button>
+          <span v-else class="ko-status-pill is-neutral">{{ row.status }}</span>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('multi_cluster.address')" min-width="100" prop="source" fix/>
-      <el-table-column :label="$t('commons.table.status')" min-width="100">
+      <el-table-column :label="$t('commons.table.create_time')" width="154">
         <template v-slot:default="{row}">
-          <div v-if="row.status ==='Running'">
-            <span class="iconfont iconduihao" style="color: #32B350"></span>
-            {{ $t("commons.status.running") }}
-          </div>
-          <div v-if="row.status ==='Initializing'">
-            <i class="el-icon-loading" />&nbsp;
-            {{ $t("commons.status.initializing") }}
-          </div>
-          <div v-if="row.status === 'Failed'">
-            <span class="iconfont iconerror" style="color: #FA4147"></span> &nbsp; &nbsp; &nbsp;
-            <el-link type="info" @click="showErrorMessage(row)">{{ $t("commons.status.failed") }}</el-link>
-          </div>
-        </template>
-      </el-table-column>
-      <el-table-column :label="$t('commons.table.create_time')">
-        <template v-slot:default="{row}">
-          {{ row.createdAt | datetimeFormat }}
+          <span class="ko-time-cell">{{ row.createdAt | datetimeFormat }}</span>
         </template>
       </el-table-column>
 
-      <fu-table-operations :buttons="buttons" :label="$t('commons.table.action')" fix/>
+      <fu-table-operations :buttons="buttons" :label="$t('commons.table.action')" width="150" fix />
     </complex-table>
   </layout-content>
 </template>

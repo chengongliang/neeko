@@ -1,88 +1,73 @@
 <template>
-  <layout-content :header="$t('automatic.plan.name')" :description="$t('automatic.plan.description')"
-                  v-loading="loading">
+  <layout-content :header="$t('automatic.plan.name')" :description="$t('automatic.plan.description')" v-loading="loading">
     <complex-table
-            :data="data"
-            :pagination-config="paginationConfig"
-            :search-config="searchConfig"
-            @search="search"
-            :selects.sync="selects">
+      :data="data"
+      :pagination-config="paginationConfig"
+      :search-config="searchConfig"
+      @search="search"
+      :selects.sync="selects"
+    >
       <template #header>
-        <el-button-group>
-          <el-button size="small" @click="create()" v-permission="['ADMIN']">
+        <div class="ko-toolbar-actions">
+          <el-button size="small" type="primary" icon="el-icon-plus" @click="create()" v-permission="['ADMIN']">
             {{ $t("commons.button.create") }}
           </el-button>
-          <el-button size="small" @click="del()" v-permission="['ADMIN']" :disabled="selects.length===0">
+          <el-button size="small" icon="el-icon-key" @click="onGrant()" v-permission="['ADMIN']">
+            {{ $t("commons.button.authorize") }}
+          </el-button>
+          <el-button size="small" type="danger" plain icon="el-icon-delete" @click="del()" v-permission="['ADMIN']" :disabled="selects.length === 0">
             {{ $t("commons.button.delete") }}
           </el-button>
-          <el-button size="small" @click="onGrant()"  v-permission="['ADMIN']">{{ $t("commons.button.authorize") }}</el-button>
-        </el-button-group>
+        </div>
       </template>
-      <el-table-column type="selection" fix></el-table-column>
-      <el-table-column sortable prop="name" :label="$t('commons.table.name')" mix-width="100">
+      <el-table-column type="selection" width="44" fix></el-table-column>
+      <el-table-column sortable prop="name" :label="$t('commons.table.name')" min-width="140" show-overflow-tooltip>
         <template v-slot:default="{ row }">
           <el-link type="info" @click="openDetailPage(row)">{{ row.name }}</el-link>
         </template>
       </el-table-column>
-      <el-table-column sortable prop="region"
-              :label="$t('automatic.region.name')"
-              mix-width="100"
-              v-slot:default="{ row }">
-        {{ row.region }}
+      <el-table-column sortable prop="region" :label="$t('automatic.region.name')" min-width="120" show-overflow-tooltip />
+      <el-table-column sortable prop="zones" :label="$t('automatic.zone.name')" min-width="150">
+        <template v-slot:default="{ row }">
+          <div class="tag-group" v-if="row.zones && row.zones.length">
+            <el-tag v-for="zoneName in row.zones" :key="zoneName" size="mini" type="info">{{ zoneName }}</el-tag>
+          </div>
+          <span v-else>-</span>
+        </template>
       </el-table-column>
-      <el-table-column sortable prop="zones"
-              :label="$t('automatic.zone.name')"
-              mix-width="100"
-              v-slot:default="{ row }">
-        <span v-for="zoneName in row.zones" v-bind:key="zoneName">{{ zoneName }},</span>
+      <el-table-column sortable prop="projects" v-if="isAdmin" :label="$t('project.project')" min-width="140">
+        <template v-slot:default="{ row }">
+          <div class="tag-group" v-if="row.projects && row.projects.length">
+            <el-tag v-for="name in row.projects" :key="name" size="mini" type="info">{{ name }}</el-tag>
+          </div>
+          <span v-else>-</span>
+        </template>
       </el-table-column>
-      <el-table-column sortable prop="projects"
-              v-if="isAdmin"
-              :label="$t('project.project')"
-              mix-width="100"
-              v-slot:default="{ row }">
-        <span v-for="name in row.projects" v-bind:key="name">{{ name }},</span>
+      <el-table-column sortable prop="createdAt" :label="$t('commons.table.create_time')" width="154">
+        <template v-slot:default="{ row }"><span class="ko-time-cell">{{ row.createdAt | datetimeFormat }}</span></template>
       </el-table-column>
-      <el-table-column sortable prop="createdAt" :label="$t('commons.table.create_time')">
-        <template v-slot:default="{ row }">{{ row.createdAt | datetimeFormat }}</template>
-      </el-table-column>
-      <fu-table-operations v-if="isAdmin" :buttons="buttons" :label="$t('commons.table.action')"/>
+      <fu-table-operations v-if="isAdmin" :buttons="buttons" :label="$t('commons.table.action')" width="110" />
     </complex-table>
-    <el-dialog :title="$t('automatic.detail')" :visible.sync="openDetail">
 
-      <div style=" text-align: center;">
-        <div align="center" style="margin-top: 15px">
-          <table style="width: 90%" class="myTable">
-            <tr>
-              <td>{{ $t("commons.table.name") }}</td>
-              <td>{{ item.name }}</td>
-            </tr>
-            <tr>
-              <td>{{ $t("automatic.region.name") }}</td>
-              <td>{{ item.region}}</td>
-            </tr>
-            <tr>
-              <td>{{ $t("automatic.zone.name") }}</td>
-              <td><span v-for="(zone,index) in item.zones" :key="index">{{ zone }},</span></td>
-            </tr>
-            <tr>
-              <td>{{ $t("automatic.plan.deploy_template") }}</td>
-              <td v-if="item.deployTemplate">{{ $t("automatic.plan." + item.deployTemplate) }}</td>
-            </tr>
-            <tr>
-              <td>{{ $t("automatic.plan.master_model") }}</td>
-              <td>{{ item.planVars.masterModel }}</td>
-            </tr>
-            <tr>
-              <td>{{ $t("automatic.plan.worker_model") }}</td>
-              <td>{{ item.planVars.workerModel }}</td>
-            </tr>
-          </table>
-        </div>
-      </div>
-
+    <el-dialog :title="$t('automatic.detail')" width="580px" :visible.sync="openDetail" append-to-body>
+      <table class="myTable ko-dialog-table">
+        <tbody>
+          <tr><td>{{ $t("commons.table.name") }}</td><td>{{ item.name }}</td></tr>
+          <tr><td>{{ $t("automatic.region.name") }}</td><td>{{ item.region }}</td></tr>
+          <tr>
+            <td>{{ $t("automatic.zone.name") }}</td>
+            <td>{{ (item.zones || []).join(", ") || "-" }}</td>
+          </tr>
+          <tr>
+            <td>{{ $t("automatic.plan.deploy_template") }}</td>
+            <td>{{ item.deployTemplate ? $t("automatic.plan." + item.deployTemplate) : "-" }}</td>
+          </tr>
+          <tr><td>{{ $t("automatic.plan.master_model") }}</td><td>{{ item.planVars.masterModel }}</td></tr>
+          <tr><td>{{ $t("automatic.plan.worker_model") }}</td><td>{{ item.planVars.workerModel }}</td></tr>
+        </tbody>
+      </table>
       <span slot="footer" class="dialog-footer">
-          <el-button @click="openDetail = false">{{ $t("commons.button.cancel") }}</el-button>
+        <el-button @click="openDetail = false">{{ $t("commons.button.close") }}</el-button>
       </span>
     </el-dialog>
   </layout-content>
@@ -200,4 +185,12 @@ export default {
   }
 }
 </script>
+
+<style lang="scss" scoped>
+.tag-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+</style>
 

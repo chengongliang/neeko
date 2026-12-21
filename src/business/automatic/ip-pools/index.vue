@@ -1,43 +1,36 @@
 <template>
   <layout-content :header="$t('automatic.ip_pool.name')" v-loading="loading">
     <complex-table
-            :data="data"
-            :pagination-config="paginationConfig"
-            :search-config="searchConfig"
-            @search="search"
-            :selects.sync="selects">
+      :data="data"
+      :pagination-config="paginationConfig"
+      :search-config="searchConfig"
+      @search="search"
+      :selects.sync="selects"
+    >
       <template #header>
-        <el-button-group>
-          <el-button size="small" @click="create()">
+        <div class="ko-toolbar-actions">
+          <el-button size="small" type="primary" icon="el-icon-plus" @click="create()">
             {{ $t("commons.button.create") }}
           </el-button>
-          <el-button size="small"  :disabled="selects.length===0" @click="del()">
-            {{
-              $t("commons.button.delete")
-            }}
+          <el-button size="small" type="danger" plain icon="el-icon-delete" :disabled="selects.length === 0" @click="del()">
+            {{ $t("commons.button.delete") }}
           </el-button>
-        </el-button-group>
+        </div>
       </template>
-      <el-table-column type="selection" fix></el-table-column>
-      <el-table-column sortable prop="name" :label="$t('commons.table.name')" mix-width="100">
-        <template v-slot:default="{ row }">{{ row.name }}</template>
+      <el-table-column type="selection" width="44" fix></el-table-column>
+      <el-table-column sortable prop="name" :label="$t('commons.table.name')" min-width="140" show-overflow-tooltip />
+      <el-table-column sortable prop="subnet" :label="$t('automatic.ip_pool.subnet')" min-width="160">
+        <template v-slot:default="{ row }"><span class="ko-code-inline">{{ row.subnet }}</span></template>
       </el-table-column>
-      <el-table-column sortable prop="subnet"
-              :label="$t('automatic.ip_pool.subnet')"
-              mix-width="100"
-              v-slot:default="{ row }">
-        {{ row.subnet }}
+      <el-table-column sortable prop="ipUsed" :label="$t('automatic.ip_pool.ip_usage')" width="130">
+        <template v-slot:default="{ row }">
+          <el-link class="ko-mono" type="info" @click="openIpList(row)">{{ row.ipUsed }} / {{ row.ips.length }}</el-link>
+        </template>
       </el-table-column>
-      <el-table-column sortable prop="ipUsed"
-              :label="$t('automatic.ip_pool.ip_usage')"
-              mix-width="100"
-              v-slot:default="{ row }">
-        <el-link type="info" @click="openIpList(row)">{{ row.ipUsed }} / {{ row.ips.length }}</el-link>
+      <el-table-column sortable prop="createdAt" :label="$t('commons.table.create_time')" width="154">
+        <template v-slot:default="{ row }"><span class="ko-time-cell">{{ row.createdAt | datetimeFormat }}</span></template>
       </el-table-column>
-      <el-table-column sortable prop="createdAt" :label="$t('commons.table.create_time')">
-        <template v-slot:default="{ row }">{{ row.createdAt | datetimeFormat }}</template>
-      </el-table-column>
-      <fu-table-operations :buttons="buttons" :label="$t('commons.table.action')"/>
+      <fu-table-operations :buttons="buttons" :label="$t('commons.table.action')" width="84" />
     </complex-table>
   </layout-content>
 </template>

@@ -7,63 +7,55 @@
             :selects.sync="selects"
             @search="search">
       <template #header>
-        <el-button-group>
-          <el-button size="small" @click="create()">
+        <div class="ko-toolbar-actions">
+          <el-button size="small" type="primary" icon="el-icon-plus" @click="create()">
             {{ $t("commons.button.create") }}
           </el-button>
-          <el-button size="small" :disabled="selects.length===0" @click="del()">
-            {{ $t("commons.button.delete") }}
-          </el-button>
-          <el-button size="small" @click="sync()">
+          <el-button size="small" icon="el-icon-refresh" @click="sync()">
             {{ $t("commons.button.sync") }}
           </el-button>
-        </el-button-group>
+          <el-button size="small" type="danger" plain icon="el-icon-delete" :disabled="selects.length === 0" @click="del()">
+            {{ $t("commons.button.delete") }}
+          </el-button>
+        </div>
       </template>
-      <el-table-column type="selection" fix></el-table-column>
-      <el-table-column sortable :label="$t('automatic.ip_pool.address')" prop="address" mix-width="100">
-        <template v-slot:default="{ row }">{{ row.address }}</template>
+      <el-table-column type="selection" width="44" fix></el-table-column>
+      <el-table-column sortable :label="$t('automatic.ip_pool.address')" prop="address" min-width="130">
+        <template v-slot:default="{ row }"><span class="ko-mono">{{ row.address }}</span></template>
       </el-table-column>
-      <el-table-column sortable prop="gateway" :label="$t('automatic.ip_pool.gateway')" mix-width="100">
-        <template v-slot:default="{ row }">{{ row.gateway }}</template>
+      <el-table-column sortable prop="gateway" :label="$t('automatic.ip_pool.gateway')" min-width="130">
+        <template v-slot:default="{ row }"><span class="ko-mono">{{ row.gateway }}</span></template>
       </el-table-column>
-      <el-table-column sortable prop="dns1" :label="$t('automatic.ip_pool.dns1')" mix-width="100">
-        <template v-slot:default="{ row }">{{ row.dns1 }}</template>
+      <el-table-column sortable prop="dns1" :label="$t('automatic.ip_pool.dns1')" min-width="120">
+        <template v-slot:default="{ row }"><span class="ko-mono">{{ row.dns1 }}</span></template>
       </el-table-column>
-      <el-table-column sortable prop="dns2" :label="$t('automatic.ip_pool.dns2')" mix-width="100">
-        <template v-slot:default="{ row }">{{ row.dns2 }}</template>
+      <el-table-column sortable prop="dns2" :label="$t('automatic.ip_pool.dns2')" min-width="120">
+        <template v-slot:default="{ row }"><span class="ko-mono">{{ row.dns2 }}</span></template>
       </el-table-column>
-      <el-table-column sortable :label="$t('automatic.ip_pool.status')" prop="status" mix-width="100">
+      <el-table-column sortable :label="$t('automatic.ip_pool.status')" prop="status" width="120">
         <template v-slot:default="{ row }">
-          <div v-if="row.status ==='IP_AVAILABLE'">
-            <span class="ko-status-pill is-success">
-              <span class="ko-status-dot" aria-hidden="true"></span>
-              <span>{{ $t("automatic.ip_pool.ip_available") }}</span>
-            </span>
-          </div>
-          <div v-if="row.status ==='IP_USED'">
-            <span class="ko-status-pill is-running">
-              <span class="ko-status-dot" aria-hidden="true"></span>
-              <span>{{ $t("automatic.ip_pool.ip_used") }}</span>
-            </span>
-          </div>
-          <div v-if="row.status ==='IP_REACHABLE'">
-            <span class="ko-status-pill is-warning">
-              <span class="ko-status-dot" aria-hidden="true"></span>
-              <span>{{ $t("automatic.ip_pool.ip_reachable") }}</span>
-            </span>
-          </div>
-          <div v-if="row.status ==='IP_LOCK'">
-            <span class="ko-status-pill is-neutral">
-              <span class="ko-status-dot" aria-hidden="true"></span>
-              <span>{{ $t("automatic.ip_pool.ip_lock") }}</span>
-            </span>
-          </div>
+          <span v-if="row.status === 'IP_AVAILABLE'" class="ko-status-pill is-success">
+            <span class="ko-status-dot" aria-hidden="true"></span>
+            <span>{{ $t("automatic.ip_pool.ip_available") }}</span>
+          </span>
+          <span v-else-if="row.status === 'IP_USED'" class="ko-status-pill is-running">
+            <span class="ko-status-dot" aria-hidden="true"></span>
+            <span>{{ $t("automatic.ip_pool.ip_used") }}</span>
+          </span>
+          <span v-else-if="row.status === 'IP_REACHABLE'" class="ko-status-pill is-warning">
+            <span class="ko-status-dot" aria-hidden="true"></span>
+            <span>{{ $t("automatic.ip_pool.ip_reachable") }}</span>
+          </span>
+          <span v-else-if="row.status === 'IP_LOCK'" class="ko-status-pill is-neutral">
+            <span class="ko-status-dot" aria-hidden="true"></span>
+            <span>{{ $t("automatic.ip_pool.ip_lock") }}</span>
+          </span>
         </template>
       </el-table-column>
-      <el-table-column sortable :label="$t('commons.table.create_time')" prop="createdAt">
-        <template v-slot:default="{ row }">{{ row.createdAt | datetimeFormat }}</template>
+      <el-table-column sortable :label="$t('commons.table.create_time')" prop="createdAt" width="154">
+        <template v-slot:default="{ row }"><span class="ko-time-cell">{{ row.createdAt | datetimeFormat }}</span></template>
       </el-table-column>
-      <fu-table-operations :buttons="buttons" :label="$t('commons.table.action')"/>
+      <fu-table-operations :buttons="buttons" :label="$t('commons.table.action')" width="110" />
     </complex-table>
   </layout-content>
 

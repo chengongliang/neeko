@@ -1,149 +1,116 @@
 <template>
   <el-tabs tab-position="left" v-model="type" @tab-click="getAccount">
     <el-tab-pane :label="$t('setting.email')" name="EMAIL">
-      <el-card class="box-card" style="height: 500px">
-        <div slot="header" class="clearfix">
-          <span>{{ $t("setting.email") }}</span>
-        </div>
-        <el-col :span="2"><br/></el-col>
-        <el-col :span="16">
-          <el-form ref="emailForm" v-loading="loading" label-position="left" :rules="emailRules" :model="form"
-                   label-width="120px">
-            <el-form-item style="width: 100%" :label="$t('setting.table.mail.smtp')" prop="config.address">
-              <el-input v-model="form.config.address"></el-input>
-            </el-form-item>
-            <el-form-item style="width: 100%" :label="$t('setting.table.mail.port')" prop="config.port">
-              <el-input type="number" v-model.number="form.config.port"></el-input>
-            </el-form-item>
-            <el-form-item style="width: 100%" :label="$t('setting.table.mail.username')" prop="config.username">
-              <el-input v-model="form.config.username"></el-input>
-            </el-form-item>
-            <el-form-item style="width: 100%" :label="$t('setting.table.mail.password')" prop="config.password">
-              <el-input type="password" show-password :placeholder="$t('setting.helpInfo.inputPassword')"
-                        v-model="form.config.password"></el-input>
-            </el-form-item>
-            <el-form-item style="width: 100%" :label="$t('setting.table.mail.testUser')" prop="config.testUser">
-              <el-input v-model="form.config.testUser"></el-input>
-            </el-form-item>
-            <el-form-item style="width: 100%" :label="$t('setting.table.mail.status')">
-              <el-switch
-                      v-model="form.status"
-                      active-value="ENABLE"
-                      inactive-value="DISABLE"
-                      :active-text="$t('commons.button.enable')"
-                      :inactive-text="$t('commons.button.disable')">
-              </el-switch>
-            </el-form-item>
-            <div style="float: right">
-              <el-form-item>
-                <el-button @click="verify">{{ $t("commons.button.verify") }}</el-button>
-                <el-button type="primary" @click="onSubmit('emailForm')" v-preventReClick>{{ $t("commons.button.submit") }}
-                </el-button>
-              </el-form-item>
-            </div>
-          </el-form>
-        </el-col>
-      </el-card>
-    </el-tab-pane>
-    <el-tab-pane :label="$t('setting.table.message.wechat')" name="WORK_WEIXIN">
-      <el-card class="box-card" style="height: 545px">
-        <div slot="header" class="clearfix">
-          <span>{{ $t("setting.table.message.wechatSetting") }}</span>
-        </div>
-        <el-col :span="2"><br/></el-col>
-        <el-col :span="15">
-          <el-form ref="weiXinForm" v-loading="loading" label-position="left" :model="form" label-width="120px"
-                   :rules="weiXinRules">
-            <el-form-item style="width: 100%" label="corpId" prop="config.corpId">
-              <el-input v-model="form.config.corpId"></el-input>
-            </el-form-item>
-            <el-form-item style="width: 100%" label="agentid" prop="config.agentId">
-              <el-input v-model="form.config.agentId"></el-input>
-            </el-form-item>
-            <el-form-item style="width: 100%" label="secret" prop="config.corpSecret">
-              <el-input type="password" show-password v-model="form.config.corpSecret"></el-input>
-            </el-form-item>
-            <el-form-item style="width: 100%" :label="$t('setting.table.message.testUser')" prop="config.testUser">
-              <el-input v-model="form.config.testUser"></el-input>
-            </el-form-item>
-            <el-form-item style="width: 100%" :label="$t('setting.table.message.status')">
-              <el-switch
-                      v-model="form.status"
-                      active-value="ENABLE"
-                      inactive-value="DISABLE"
-                      :active-text="$t('commons.button.enable')"
-                      :inactive-text="$t('commons.button.disable')">
-                >
-              </el-switch>
-            </el-form-item>
-            <el-form-item>
-              <a href="https://work.weixin.qq.com/api/doc/90000/90135/90665" target="_blank"
-                 class="link-color">{{ $t("setting.table.message.wechatConcept") }}</a><br/>
-              <a href="https://work.weixin.qq.com/api/doc/90000/90139/90312" target="_blank"
-                 class="link-color">{{ $t("setting.table.message.wechatLimit") }}</a>
-              <p style="font-size: 12px;color: #4E5051">{{ $t("setting.helpInfo.messageInfo") }}</p>
-            </el-form-item>
-            <div style="float: right">
-              <el-form-item>
-                <el-button @click="verify">{{ $t("commons.button.verify") }}</el-button>
-                <el-button type="primary" @click="onSubmit('weiXinForm')">{{ $t("commons.button.submit") }}
-                </el-button>
-              </el-form-item>
-            </div>
-          </el-form>
-        </el-col>
-      </el-card>
-    </el-tab-pane>
-    <el-tab-pane :label="$t('setting.table.message.dingTalk')" name="DING_TALK">
-      <el-card class="box-card" style="height: 500px">
-        <div slot="header" class="clearfix">
-          <span>{{ $t("setting.table.message.dingTalkSetting") }}</span>
-        </div>
-        <el-col :span="2"><br/></el-col>
-        <el-col :span="16">
-          <div class="grid-content bg-purple-light">
-            <el-form ref="dingTalkForm" label-position="left" v-loading="loading" :model="form" label-width="150px"
-                     :rules="dingTalkRules">
-              <el-form-item style="width: 100%" :label="$t('setting.table.message.webhookAddress')"
-                            prop="config.webHook">
-                <el-input v-model="form.config.webHook"></el-input>
-              </el-form-item>
-              <el-form-item style="width: 100%" label="secret" prop="config.secret">
-                <el-input type="password" show-password v-model="form.config.secret"></el-input>
-              </el-form-item>
-              <el-form-item style="width: 100%" :label="$t('setting.table.message.testUser')" prop="config.testUser">
-                <el-input v-model="form.config.testUser"></el-input>
-              </el-form-item>
-              <el-form-item style="width: 100%" :label="$t('setting.table.message.status')">
-                <el-switch
-                        v-model="form.status"
-                        active-value="ENABLE"
-                        inactive-value="DISABLE"
-                        :active-text="$t('commons.button.enable')"
-                        :inactive-text="$t('commons.button.disable')">
-                </el-switch>
-              </el-form-item>
-              <el-form-item>
-                <a href="https://open.dingtalk.com/document/group/assign-a-webhook-url-to-an-internal-chatbot" target="_blank"
-                   class="link-color">{{ $t("setting.table.message.dingTalkConcept") }}</a><br/>
-                <a href="https://ding-doc.dingtalk.com/doc#/faquestions/eovtrt" target="_blank"
-                   class="link-color">{{ $t("setting.table.message.dingTalkLimit") }}</a>
-                <p style="font-size: 12px;color: #4E5051">{{ $t("setting.helpInfo.messageInfo") }}</p>
-              </el-form-item>
-              <div style="float: right">
-                <el-form-item>
-                  <el-button @click="verify" :disabled="loading">{{ $t("commons.button.verify") }}
-                  </el-button>
-                  <el-button type="primary" @click="onSubmit('dingTalkForm')">
-                    {{ $t("commons.button.submit") }}
-                  </el-button>
-                </el-form-item>
-              </div>
-            </el-form>
+      <div class="ko-form-panel msg-form-panel">
+        <div class="ko-section-heading">{{ $t("setting.email") }}</div>
+        <el-form ref="emailForm" v-loading="loading" label-position="left" :rules="emailRules" :model="form" label-width="130px">
+          <el-form-item :label="$t('setting.table.mail.smtp')" prop="config.address">
+            <el-input v-model="form.config.address"></el-input>
+          </el-form-item>
+          <el-form-item :label="$t('setting.table.mail.port')" prop="config.port">
+            <el-input type="number" v-model.number="form.config.port"></el-input>
+          </el-form-item>
+          <el-form-item :label="$t('setting.table.mail.username')" prop="config.username">
+            <el-input v-model="form.config.username"></el-input>
+          </el-form-item>
+          <el-form-item :label="$t('setting.table.mail.password')" prop="config.password">
+            <el-input type="password" show-password :placeholder="$t('setting.helpInfo.inputPassword')" v-model="form.config.password"></el-input>
+          </el-form-item>
+          <el-form-item :label="$t('setting.table.mail.testUser')" prop="config.testUser">
+            <el-input v-model="form.config.testUser"></el-input>
+          </el-form-item>
+          <el-form-item :label="$t('setting.table.mail.status')">
+            <el-switch
+              v-model="form.status"
+              active-value="ENABLE"
+              inactive-value="DISABLE"
+              :active-text="$t('commons.button.enable')"
+              :inactive-text="$t('commons.button.disable')"
+            />
+          </el-form-item>
+          <div class="ko-form-footer">
+            <el-button @click="verify" :disabled="loading">{{ $t("commons.button.verify") }}</el-button>
+            <el-button type="primary" :loading="loading" @click="onSubmit('emailForm')" v-preventReClick>{{ $t("commons.button.submit") }}</el-button>
           </div>
-        </el-col>
-        <el-col :span="4"><br/></el-col>
-      </el-card>
+        </el-form>
+      </div>
+    </el-tab-pane>
+
+    <el-tab-pane :label="$t('setting.table.message.wechat')" name="WORK_WEIXIN">
+      <div class="ko-form-panel msg-form-panel">
+        <div class="ko-section-heading">{{ $t("setting.table.message.wechatSetting") }}</div>
+        <el-form ref="weiXinForm" v-loading="loading" label-position="left" :model="form" label-width="130px" :rules="weiXinRules">
+          <el-form-item label="CorpId" prop="config.corpId">
+            <el-input v-model="form.config.corpId"></el-input>
+          </el-form-item>
+          <el-form-item label="AgentId" prop="config.agentId">
+            <el-input v-model="form.config.agentId"></el-input>
+          </el-form-item>
+          <el-form-item label="Secret" prop="config.corpSecret">
+            <el-input type="password" show-password v-model="form.config.corpSecret"></el-input>
+          </el-form-item>
+          <el-form-item :label="$t('setting.table.message.testUser')" prop="config.testUser">
+            <el-input v-model="form.config.testUser"></el-input>
+          </el-form-item>
+          <el-form-item :label="$t('setting.table.message.status')">
+            <el-switch
+              v-model="form.status"
+              active-value="ENABLE"
+              inactive-value="DISABLE"
+              :active-text="$t('commons.button.enable')"
+              :inactive-text="$t('commons.button.disable')"
+            />
+          </el-form-item>
+          <div class="msg-docs-box">
+            <div class="msg-docs-links">
+              <a href="https://work.weixin.qq.com/api/doc/90000/90135/90665" target="_blank" rel="noopener" class="link-color">{{ $t("setting.table.message.wechatConcept") }}</a>
+              <a href="https://work.weixin.qq.com/api/doc/90000/90139/90312" target="_blank" rel="noopener" class="link-color">{{ $t("setting.table.message.wechatLimit") }}</a>
+            </div>
+            <p class="msg-docs-note">{{ $t("setting.helpInfo.messageInfo") }}</p>
+          </div>
+          <div class="ko-form-footer">
+            <el-button @click="verify" :disabled="loading">{{ $t("commons.button.verify") }}</el-button>
+            <el-button type="primary" :loading="loading" @click="onSubmit('weiXinForm')">{{ $t("commons.button.submit") }}</el-button>
+          </div>
+        </el-form>
+      </div>
+    </el-tab-pane>
+
+    <el-tab-pane :label="$t('setting.table.message.dingTalk')" name="DING_TALK">
+      <div class="ko-form-panel msg-form-panel">
+        <div class="ko-section-heading">{{ $t("setting.table.message.dingTalkSetting") }}</div>
+        <el-form ref="dingTalkForm" label-position="left" v-loading="loading" :model="form" label-width="140px" :rules="dingTalkRules">
+          <el-form-item :label="$t('setting.table.message.webhookAddress')" prop="config.webHook">
+            <el-input v-model="form.config.webHook"></el-input>
+          </el-form-item>
+          <el-form-item label="Secret" prop="config.secret">
+            <el-input type="password" show-password v-model="form.config.secret"></el-input>
+          </el-form-item>
+          <el-form-item :label="$t('setting.table.message.testUser')" prop="config.testUser">
+            <el-input v-model="form.config.testUser"></el-input>
+          </el-form-item>
+          <el-form-item :label="$t('setting.table.message.status')">
+            <el-switch
+              v-model="form.status"
+              active-value="ENABLE"
+              inactive-value="DISABLE"
+              :active-text="$t('commons.button.enable')"
+              :inactive-text="$t('commons.button.disable')"
+            />
+          </el-form-item>
+          <div class="msg-docs-box">
+            <div class="msg-docs-links">
+              <a href="https://open.dingtalk.com/document/group/assign-a-webhook-url-to-an-internal-chatbot" target="_blank" rel="noopener" class="link-color">{{ $t("setting.table.message.dingTalkConcept") }}</a>
+              <a href="https://ding-doc.dingtalk.com/doc#/faquestions/eovtrt" target="_blank" rel="noopener" class="link-color">{{ $t("setting.table.message.dingTalkLimit") }}</a>
+            </div>
+            <p class="msg-docs-note">{{ $t("setting.helpInfo.messageInfo") }}</p>
+          </div>
+          <div class="ko-form-footer">
+            <el-button @click="verify" :disabled="loading">{{ $t("commons.button.verify") }}</el-button>
+            <el-button type="primary" :loading="loading" @click="onSubmit('dingTalkForm')">{{ $t("commons.button.submit") }}</el-button>
+          </div>
+        </el-form>
+      </div>
     </el-tab-pane>
   </el-tabs>
 </template>
@@ -239,9 +206,37 @@ export default {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+.msg-form-panel {
+  max-width: 720px;
+}
+
+.msg-docs-box {
+  padding: 12px 14px;
+  border-radius: var(--ko-radius-md);
+  background-color: var(--ko-surface-subtle);
+  border: 1px solid var(--ko-border);
+}
+
+.msg-docs-links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .link-color {
   color: var(--ko-primary);
   font-size: 12px;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.msg-docs-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ko-ink-3);
 }
 </style>

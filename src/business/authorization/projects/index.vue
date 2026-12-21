@@ -1,31 +1,23 @@
 <template>
-
   <el-tabs v-model="active" type="border-card">
     <el-tab-pane :label="$t('project.project')" name="project">
-      <complex-table
-              :data="data"
-              :pagination-config="paginationConfig"
-              :search-config="searchConfig"
-              @search="search">
+      <complex-table :data="data" :pagination-config="paginationConfig" :search-config="searchConfig" @search="search">
         <template #header>
-          <el-button size="small" @click="create()" v-permission="['ADMIN']">
-            {{ $t("commons.button.create") }}
-          </el-button>
+          <div class="ko-toolbar-actions">
+            <el-button size="small" type="primary" icon="el-icon-plus" @click="create()" v-permission="['ADMIN']">
+              {{ $t("commons.button.create") }}
+            </el-button>
+          </div>
         </template>
-        <el-table-column type="selection" fix></el-table-column>
-        <el-table-column sortable prop="name" :label="$t('commons.table.name')" min-width="100" fix>
+        <el-table-column type="selection" width="44" fix></el-table-column>
+        <el-table-column sortable prop="name" :label="$t('commons.table.name')" min-width="130" show-overflow-tooltip fix />
+        <el-table-column :label="$t('commons.table.description')" min-width="180" show-overflow-tooltip prop="description" fix />
+        <el-table-column sortable prop="createdAt" :label="$t('commons.table.create_time')" width="154">
           <template v-slot:default="{row}">
-            {{ row.name }}
+            <span class="ko-time-cell">{{ row.createdAt | datetimeFormat }}</span>
           </template>
         </el-table-column>
-        <el-table-column :label="$t('commons.table.description')" min-width="150" prop="description"
-                         fix></el-table-column>
-        <el-table-column sortable prop="createdAt" :label="$t('commons.table.create_time')">
-          <template v-slot:default="{row}">
-            {{ row.createdAt | datetimeFormat }}
-          </template>
-        </el-table-column>
-        <fu-table-operations :buttons="buttons" :label="$t('commons.table.action')" fix/>
+        <fu-table-operations :buttons="buttons" :label="$t('commons.table.action')" width="110" fix />
       </complex-table>
     </el-tab-pane>
   </el-tabs>

@@ -1,84 +1,48 @@
 <template>
-  <div class="dialog">
-    <el-scrollbar style="height:100%">
-      <div style=" text-align: center;">
-        <span>{{$t ('cluster.detail.node.base_infomation')}}</span>
-        <div align="center" style="margin-top: 15px">
-          <table style="width: 90%" class="myTable">
-            <tbody>
-              <tr>
-                <td>Name</td>
-                <td>{{DetaiInfo.metadata.name}}</td>
-              </tr>
-              <tr>
-                <td>Kernel Version</td>
-                <td>{{DetaiInfo.status.nodeInfo.kernelVersion}}</td>
-              </tr>
-              <tr>
-                <td>OS Image</td>
-                <td>{{DetaiInfo.status.nodeInfo.osImage}}</td>
-              </tr>
-              <tr>
-                <td>Container Runtime Version</td>
-                <td>{{DetaiInfo.status.nodeInfo.containerRuntimeVersion}}</td>
-              </tr>
-              <tr>
-                <td>Kubelet Version</td>
-                <td>{{DetaiInfo.status.nodeInfo.kubeletVersion}}</td>
-              </tr>
-              <tr>
-                <td>KubeProxy Version</td>
-                <td>{{DetaiInfo.status.nodeInfo.kubeProxyVersion}}</td>
-              </tr>
-              <tr>
-                <td>Operating System</td>
-                <td>{{DetaiInfo.status.nodeInfo.operatingSystem}}</td>
-              </tr>
-              <tr>
-                <td>Architecture</td>
-                <td>{{DetaiInfo.status.nodeInfo.architecture}}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <br>
+  <div class="node-detail-scroll">
+    <div class="ko-section-heading">{{$t('cluster.detail.node.base_infomation')}}</div>
+    <div class="ko-kv-grid">
+      <div class="ko-kv-item"><span class="ko-kv-label">Name</span><span class="ko-kv-value ko-mono">{{DetaiInfo.metadata.name}}</span></div>
+      <div class="ko-kv-item"><span class="ko-kv-label">Kernel Version</span><span class="ko-kv-value ko-mono">{{DetaiInfo.status.nodeInfo.kernelVersion}}</span></div>
+      <div class="ko-kv-item"><span class="ko-kv-label">OS Image</span><span class="ko-kv-value">{{DetaiInfo.status.nodeInfo.osImage}}</span></div>
+      <div class="ko-kv-item"><span class="ko-kv-label">Container Runtime</span><span class="ko-kv-value ko-mono">{{DetaiInfo.status.nodeInfo.containerRuntimeVersion}}</span></div>
+      <div class="ko-kv-item"><span class="ko-kv-label">Kubelet Version</span><span class="ko-kv-value ko-mono">{{DetaiInfo.status.nodeInfo.kubeletVersion}}</span></div>
+      <div class="ko-kv-item"><span class="ko-kv-label">KubeProxy Version</span><span class="ko-kv-value ko-mono">{{DetaiInfo.status.nodeInfo.kubeProxyVersion}}</span></div>
+      <div class="ko-kv-item"><span class="ko-kv-label">Operating System</span><span class="ko-kv-value">{{DetaiInfo.status.nodeInfo.operatingSystem}}</span></div>
+      <div class="ko-kv-item"><span class="ko-kv-label">Architecture</span><span class="ko-kv-value ko-mono">{{DetaiInfo.status.nodeInfo.architecture}}</span></div>
+    </div>
 
-        <span style="margin-top: 30px">{{$t ('cluster.detail.node.label')}}</span>
-        <div align="center" style="margin-top: 15px">
-          <table style="width: 90%" class="myTable">
-            <tbody>
-              <tr v-for="(value, name) in DetaiInfo.metadata.labels" :key="name">
-                <td>{{name}}</td>
-                <td>{{value}}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <br>
+    <div class="ko-section-heading">{{$t('cluster.detail.node.label')}}</div>
+    <table class="myTable ko-dialog-table">
+      <tbody>
+        <tr v-for="(value, name) in DetaiInfo.metadata.labels" :key="name">
+          <td class="ko-mono">{{name}}</td>
+          <td class="ko-mono">{{value}}</td>
+        </tr>
+      </tbody>
+    </table>
 
-        <span style="margin-top: 30px">{{$t('cluster.detail.node.status')}}</span>
-        <div align="center" style="margin-top: 15px">
-          <el-table :data="DetaiInfo.status.conditions" border style="width: 90%">
-            <el-table-column prop="type" min-width="80" show-overflow-tooltip label="Type" />
-            <el-table-column prop="status" min-width="50" label="Status" />
-            <el-table-column prop="lastTransitionTime" min-width="100" label="Time">
-              <template v-slot:default="{row}">
-                {{ row.lastTransitionTime | datetimeFormat }}
-              </template>
-            </el-table-column>
-            <el-table-column prop="reason" show-overflow-tooltip min-width="100" label="Reason" />
-            <el-table-column prop="message" show-overflow-tooltip min-width="100" label="Message" />
-          </el-table>
-        </div>
-      </div>
-      <div slot="footer" class="dialog-footer">
-        <el-button @click="dialogDetailVisible = false">{{$t('commons.button.cancel')}}</el-button>
-      </div>
-    </el-scrollbar>
+    <div class="ko-section-heading">{{$t('cluster.detail.node.status')}}</div>
+    <el-table :data="DetaiInfo.status.conditions" border size="small">
+      <el-table-column prop="type" min-width="110" show-overflow-tooltip label="Type" />
+      <el-table-column prop="status" width="84" label="Status">
+        <template v-slot:default="{row}">
+          <el-tag size="mini" :type="(row.type === 'Ready' ? row.status === 'True' : row.status === 'False') ? 'success' : 'warning'">
+            {{ row.status }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="lastTransitionTime" width="150" label="Time">
+        <template v-slot:default="{row}">
+          <span class="ko-time-cell">{{ row.lastTransitionTime | datetimeFormat }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column prop="reason" show-overflow-tooltip min-width="120" label="Reason" />
+      <el-table-column prop="message" show-overflow-tooltip min-width="160" label="Message" />
+    </el-table>
   </div>
-
 </template>
-      
+
 <script>
 export default {
   name: "NodeDetail",
@@ -87,6 +51,11 @@ export default {
   },
 }
 </script>
-      
-<style>
+
+<style lang="scss" scoped>
+.node-detail-scroll {
+  max-height: 64vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
 </style>

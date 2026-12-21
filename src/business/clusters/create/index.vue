@@ -1,18 +1,15 @@
 <template>
-  <layout-content>
-    <div>
-      <el-form ref="form" label-position='left' label-width="220px" :model="form" :rules="rules">
+  <layout-content :header="$t('commons.button.create') + ' ' + $t('cluster.cluster')" :back-to="{ name: 'ClusterList' }">
+    <div class="cluster-create-wizard">
+      <el-form ref="form" label-position="left" label-width="210px" :model="form" :rules="rules">
         <fu-steps ref="steps" footerAlign="right" finish-status="success" :beforeLeave="beforeLeave" @finish="onSubmit" @cancel="onCancel" :isLoading="loading" showCancel>
           <fu-step id="cluster-info" :title="$t('cluster.creation.step1')">
-            <div class="example">
-              <el-scrollbar style="height:100%;overflow-x: hidden">
-                <el-card>
-                  <el-row>
-                    <el-col :span="20">
+            <div class="wizard-step-body">
+                <div class="wizard-form-wrap">
                       <el-form-item :label="$t('cluster.creation.name')" prop="name">
                         <el-input v-model="form.name" clearable></el-input>
                         <div v-if="!nameValid"><span class="input-error">{{$t('cluster.creation.name_invalid_err')}}</span></div>
-                        <div><span class="input-help">{{$t('cluster.creation.name_help')}}</span></div>
+                        <div class="input-help">{{$t('cluster.creation.name_help')}}</div>
                       </el-form-item>
 
                       <el-form-item :label="$t('cluster.creation.provider')" prop="provider">
@@ -27,9 +24,9 @@
                           <el-radio label="ip">ip</el-radio>
                           <el-radio v-if="form.provider === 'bareMetal'" label="hostname">hostname</el-radio>
                         </el-radio-group>
-                        <div v-if="form.nodeNameRule === 'default'"><span class="input-help">{{$t('cluster.creation.name_type_default_help')}}</span></div>
-                        <div v-if="form.nodeNameRule === 'ip'"><span class="input-help">{{$t('cluster.creation.name_type_ip_help')}}</span></div>
-                        <div v-if="form.nodeNameRule === 'hostname'"><span class="input-help">{{$t('cluster.creation.name_type_host_help')}}</span></div>
+                        <div v-if="form.nodeNameRule === 'default'" class="input-help">{{$t('cluster.creation.name_type_default_help')}}</div>
+                        <div v-if="form.nodeNameRule === 'ip'" class="input-help">{{$t('cluster.creation.name_type_ip_help')}}</div>
+                        <div v-if="form.nodeNameRule === 'hostname'" class="input-help">{{$t('cluster.creation.name_type_host_help')}}</div>
                       </el-form-item>
                       <el-form-item :label="$t('project.project')" prop="projectName">
                         <el-select filterable style="width: 100%" v-model.number="form.projectName" clearable>
@@ -55,77 +52,74 @@
                           <el-option value="coexist">coexist</el-option>
                           <el-option value="no">no</el-option>
                         </el-select>
-                        <div v-if="form.yumOperate === 'replace'"><span class="input-help">{{$t('cluster.creation.yum_repo_replace_help')}}</span></div>
-                        <div v-if="form.yumOperate === 'coexist'"><span class="input-help">{{$t('cluster.creation.yum_repo_coexist_help')}}</span></div>
-                        <div v-if="form.yumOperate === 'no'"><span class="input-help">{{$t('cluster.creation.yum_repo_no_help')}}</span></div>
+                        <div v-if="form.yumOperate === 'replace'" class="input-help">{{$t('cluster.creation.yum_repo_replace_help')}}</div>
+                        <div v-if="form.yumOperate === 'coexist'" class="input-help">{{$t('cluster.creation.yum_repo_coexist_help')}}</div>
+                        <div v-if="form.yumOperate === 'no'" class="input-help">{{$t('cluster.creation.yum_repo_no_help')}}</div>
                       </el-form-item>
-                    </el-col>
-                    <el-col :span="4"><br /></el-col>
-                  </el-row>
-                </el-card>
-              </el-scrollbar>
+                </div>
             </div>
           </fu-step>
           <fu-step id="cluster-setting" :title="$t('cluster.creation.step2')">
-            <div class="example">
-              <el-scrollbar style="height:100%">
-                <el-card>
-                  <el-row>
-                    <el-col :span="20">
+            <div class="wizard-step-body">
+                <div class="wizard-form-wrap">
                       <el-form-item :label="$t('cluster.creation.node_ip_num')" prop="maxNodePodNum">
                         <el-select filterable style="width: 100%" @change="getCidr('pod')" v-model.number="form.maxNodePodNum">
                           <el-option v-for="item of podIPNumOptions" :key="item" :label="item" :value="item">{{item}}</el-option>
                         </el-select>
                       </el-form-item>
                       <el-form-item :label="$t ('cluster.creation.pod_cidr')" prop="kubePodSubnet">
-                        <el-select filterable @change="onPart1Change('pod')" style="width: 15%" v-model="podParts[0]">
-                          <el-option v-for="item of podPart1Options" :key="item" :value="item">{{item}}</el-option>
-                        </el-select>
-                        <span> . </span>
-                        <el-select filterable :disabled="podPart2Options.length < 2" @change="getCidr('pod')" style="width: 15%" v-model="podParts[1]">
-                          <el-option v-for="item of podPart2Options" :key="item" :value="item">{{item}}</el-option>
-                        </el-select>
-                        <span> . </span>
-                        <el-select filterable :disabled="podPart3Options.length < 2" @change="getCidr('pod')" style="width: 15%" v-model="podParts[2]">
-                          <el-option v-for="item of podPart3Options" :key="item" :value="item">{{item}}</el-option>
-                        </el-select>
-                        <span> . </span>
-                        <el-select filterable style="width: 15%" disabled v-model="podParts[3]">
-                          <el-option value="0">0</el-option>
-                        </el-select>
-                        <span> / </span>
-                        <el-select filterable @change="onMaskChange('pod')" style="width: 15%" v-model="podParts[4]">
-                          <el-option v-for="item of podMaskOptions" :key="item" :value="item">{{item}}</el-option>
-                        </el-select>
-                        <div>
-                          <span class="input-help" style="display:inline">{{$t('cluster.creation.pod_cidr_help1')}}</span>
-                          <span class="input-help" style="color: green;display:inline;font-weight: bold;">{{form.maxNodeNum}}</span>
-                          <span class="input-help" style="display:inline">{{$t('cluster.creation.pod_cidr_help2')}}</span>
-                          <span class="input-help" style="color: green;display:inline;font-weight: bold;">{{form.maxNodePodNum}}</span>
-                          <span class="input-help" style="display:inline">{{$t('cluster.creation.pod_cidr_help3')}}</span>
+                        <div class="cidr-row">
+                          <el-select filterable @change="onPart1Change('pod')" class="cidr-part" v-model="podParts[0]">
+                            <el-option v-for="item of podPart1Options" :key="item" :value="item">{{item}}</el-option>
+                          </el-select>
+                          <span class="cidr-sep">.</span>
+                          <el-select filterable :disabled="podPart2Options.length < 2" @change="getCidr('pod')" class="cidr-part" v-model="podParts[1]">
+                            <el-option v-for="item of podPart2Options" :key="item" :value="item">{{item}}</el-option>
+                          </el-select>
+                          <span class="cidr-sep">.</span>
+                          <el-select filterable :disabled="podPart3Options.length < 2" @change="getCidr('pod')" class="cidr-part" v-model="podParts[2]">
+                            <el-option v-for="item of podPart3Options" :key="item" :value="item">{{item}}</el-option>
+                          </el-select>
+                          <span class="cidr-sep">.</span>
+                          <el-select filterable class="cidr-part" disabled v-model="podParts[3]">
+                            <el-option value="0">0</el-option>
+                          </el-select>
+                          <span class="cidr-sep">/</span>
+                          <el-select filterable @change="onMaskChange('pod')" class="cidr-part" v-model="podParts[4]">
+                            <el-option v-for="item of podMaskOptions" :key="item" :value="item">{{item}}</el-option>
+                          </el-select>
+                        </div>
+                        <div class="cidr-summary">
+                          <span>{{$t('cluster.creation.pod_cidr_help1')}}</span>
+                          <strong class="cidr-metric">{{form.maxNodeNum}}</strong>
+                          <span>{{$t('cluster.creation.pod_cidr_help2')}}</span>
+                          <strong class="cidr-metric">{{form.maxNodePodNum}}</strong>
+                          <span>{{$t('cluster.creation.pod_cidr_help3')}}</span>
                         </div>
                       </el-form-item>
                       <el-form-item :label="$t ('cluster.creation.service_cidr')" prop="kubeServiceSubnet">
-                        <el-select filterable @change="onPart1Change('service')" style="width: 15%" v-model="serviceParts[0]">
-                          <el-option v-for="item of servicePart1Options" :key="item" :value="item">{{item}}</el-option>
-                        </el-select>
-                        <span> . </span>
-                        <el-select filterable :disabled="servicePart2Options.length < 2" @change="getCidr('service')" style="width: 15%" v-model="serviceParts[1]">
-                          <el-option v-for="item of servicePart2Options" :key="item" :value="item">{{item}}</el-option>
-                        </el-select>
-                        <span> . </span>
-                        <el-select filterable :disabled="servicePart3Options.length < 2" @change="getCidr('service')" style="width: 15%" v-model="serviceParts[2]">
-                          <el-option v-for="item of servicePart3Options" :key="item" :value="item">{{item}}</el-option>
-                        </el-select>
-                        <span> . </span>
-                        <el-select filterable style="width: 15%" disabled v-model="serviceParts[3]">
-                          <el-option value="0">0</el-option>
-                        </el-select>
-                        <span> / </span>
-                        <el-select filterable @change="onMaskChange('service')" style="width: 15%" v-model="serviceParts[4]">
-                          <el-option v-for="item of serviceMaskOptions" :key="item" :value="item">{{item}}</el-option>
-                        </el-select>
-                        <div><span class="input-help">{{$t('cluster.creation.service_cidr_help')}}</span></div>
+                        <div class="cidr-row">
+                          <el-select filterable @change="onPart1Change('service')" class="cidr-part" v-model="serviceParts[0]">
+                            <el-option v-for="item of servicePart1Options" :key="item" :value="item">{{item}}</el-option>
+                          </el-select>
+                          <span class="cidr-sep">.</span>
+                          <el-select filterable :disabled="servicePart2Options.length < 2" @change="getCidr('service')" class="cidr-part" v-model="serviceParts[1]">
+                            <el-option v-for="item of servicePart2Options" :key="item" :value="item">{{item}}</el-option>
+                          </el-select>
+                          <span class="cidr-sep">.</span>
+                          <el-select filterable :disabled="servicePart3Options.length < 2" @change="getCidr('service')" class="cidr-part" v-model="serviceParts[2]">
+                            <el-option v-for="item of servicePart3Options" :key="item" :value="item">{{item}}</el-option>
+                          </el-select>
+                          <span class="cidr-sep">.</span>
+                          <el-select filterable class="cidr-part" disabled v-model="serviceParts[3]">
+                            <el-option value="0">0</el-option>
+                          </el-select>
+                          <span class="cidr-sep">/</span>
+                          <el-select filterable @change="onMaskChange('service')" class="cidr-part" v-model="serviceParts[4]">
+                            <el-option v-for="item of serviceMaskOptions" :key="item" :value="item">{{item}}</el-option>
+                          </el-select>
+                        </div>
+                        <div class="input-help">{{$t('cluster.creation.service_cidr_help')}}</div>
                       </el-form-item>
                       <el-form-item :label="$t('cluster.creation.proxy_mode')" prop="kubeProxyMode">
                         <el-select style="width: 100%" v-model="form.kubeProxyMode">
@@ -134,13 +128,13 @@
                         </el-select>
                       </el-form-item>
 
-                      <div>
+                      <div class="advanced-collapse">
                         <el-collapse accordion>
                           <el-collapse-item>
                             <template slot="title">
-                              {{$t('multi_cluster.senior_setting')}}
+                              <span class="advanced-title">{{$t('multi_cluster.senior_setting')}}</span>
                             </template>
-                            <div>
+                            <div class="advanced-content">
                               <el-form-item label="DnsDomain" prop="kubeDnsDomain">
                                 <el-input placeholder="cluster.local" v-model="form.kubeDnsDomain" clearable></el-input>
                               </el-form-item>
@@ -154,31 +148,27 @@
                                 <el-switch v-model="form.kubernetesAudit" active-value="yes" inactive-value="no" :active-text="$t('cluster.creation.enable')" :inactive-text="$t('cluster.creation.disable')" />
                               </el-form-item>
                               <el-form-item :label="'NodePort ' + $t ('cluster.creation.port_range')">
-                                <el-input-number :min="0" :max="65536" v-model.number="form.kubeServiceNodePortRange1"></el-input-number>
-                                <span style="margin-left: 10px">-</span>
-                                <el-input-number :min="0" :max="65536" style="margin-left: 10px" v-model.number="form.kubeServiceNodePortRange2"></el-input-number>
-                                <div><span v-if="form.kubeServiceNodePortRange1 > form.kubeServiceNodePortRange2" class="input-error">{{$t('cluster.creation.range_err')}}</span></div>
+                                <div class="port-range-row">
+                                  <el-input-number :min="0" :max="65536" v-model.number="form.kubeServiceNodePortRange1"></el-input-number>
+                                  <span class="port-range-sep">-</span>
+                                  <el-input-number :min="0" :max="65536" v-model.number="form.kubeServiceNodePortRange2"></el-input-number>
+                                </div>
+                                <div v-if="form.kubeServiceNodePortRange1 > form.kubeServiceNodePortRange2"><span class="input-error">{{$t('cluster.creation.range_err')}}</span></div>
                               </el-form-item>
                               <el-form-item :label="'NodePort ' + $t ('cluster.creation.address')" prop="nodeportAddress">
                                 <el-input placeholder="192.168.10.0/24,192.168.60.0/24" v-model="form.nodeportAddress" clearable></el-input>
-                                <div><span class="input-help">{{$t('cluster.creation.address_help')}}</span></div>
+                                <div class="input-help">{{$t('cluster.creation.address_help')}}</div>
                               </el-form-item>
                             </div>
                           </el-collapse-item>
                         </el-collapse>
                       </div>
-                    </el-col>
-                  </el-row>
-                </el-card>
-              </el-scrollbar>
+                </div>
             </div>
           </fu-step>
           <fu-step id="runtime-setting" :title="$t('cluster.creation.step3')">
-            <div class="example">
-              <el-scrollbar style="height:100%">
-                <el-card>
-                  <el-row>
-                    <el-col :span="20">
+            <div class="wizard-step-body">
+                <div class="wizard-form-wrap">
                       <el-form-item :label="$t ('cluster.creation.runtime_type')" prop="runtimeType">
                         <el-select style="width: 100%" v-model="form.runtimeType" clearable>
                           <el-option value="docker">docker</el-option>
@@ -200,26 +190,19 @@
                       <el-form-item v-if="form.runtimeType === 'docker'" :label="$t ('cluster.creation.subnet')" prop="dockerSubnet">
                         <el-input v-model="form.dockerSubnet" clearable></el-input>
                       </el-form-item>
-                    </el-col>
-                    <el-col :span="4"><br /></el-col>
-                  </el-row>
-                </el-card>
-              </el-scrollbar>
+                </div>
             </div>
           </fu-step>
           <fu-step id="container-net-setting" :title="$t('cluster.creation.step4')">
-            <div class="example">
-              <el-scrollbar style="height:100%">
-                <el-card>
-                  <el-row>
-                    <el-col :span="20">
+            <div class="wizard-step-body">
+                <div class="wizard-form-wrap">
                       <el-form-item :label="$t ('cluster.creation.network_type')" prop="networkType">
                         <el-select @change="getDefaultFlannelBackend" style="width: 100%" v-model="form.networkType" clearable>
                           <el-option value="flannel">flannel</el-option>
                           <el-option value="calico">calico</el-option>
                           <el-option v-if="form.architectures === 'amd64'" value="cilium">cilium</el-option>
                         </el-select>
-                        <div v-if="form.networkType==='cilium'"><span class="input-help">{{$t('cluster.creation.cilium_help')}}</span></div>
+                        <div v-if="form.networkType==='cilium'" class="input-help">{{$t('cluster.creation.cilium_help')}}</div>
                       </el-form-item>
 
                       <div v-if="form.networkType === 'flannel'">
@@ -228,21 +211,21 @@
                             <el-option value="host-gw">host-gw</el-option>
                             <el-option value="vxlan">vxlan</el-option>
                           </el-select>
-                          <div v-if="form.flannelBackend === 'host-gw'">
-                            <div><span class="input-help">{{$t('cluster.creation.flannel_backend_help_route_base')}}</span></div>
-                            <div><span class="input-help">{{$t('cluster.creation.flannel_backend_help_route_advantage')}}</span></div>
-                            <div><span class="input-help">{{$t('cluster.creation.flannel_backend_help_route_inferiority')}}</span></div>
+                          <div v-if="form.flannelBackend === 'host-gw'" class="help-notes">
+                            <div class="input-help">{{$t('cluster.creation.flannel_backend_help_route_base')}}</div>
+                            <div class="input-help">{{$t('cluster.creation.flannel_backend_help_route_advantage')}}</div>
+                            <div class="input-help">{{$t('cluster.creation.flannel_backend_help_route_inferiority')}}</div>
                           </div>
-                          <div v-if="form.flannelBackend === 'vxlan'">
-                            <div><span class="input-help">{{$t('cluster.creation.flannel_backend_help_channel_base')}}</span></div>
-                            <div><span class="input-help">{{$t('cluster.creation.flannel_backend_help_channel_advantage')}}</span></div>
-                            <div><span class="input-help">{{$t('cluster.creation.flannel_backend_help_channel_inferiority')}}</span></div>
+                          <div v-if="form.flannelBackend === 'vxlan'" class="help-notes">
+                            <div class="input-help">{{$t('cluster.creation.flannel_backend_help_channel_base')}}</div>
+                            <div class="input-help">{{$t('cluster.creation.flannel_backend_help_channel_advantage')}}</div>
+                            <div class="input-help">{{$t('cluster.creation.flannel_backend_help_channel_inferiority')}}</div>
                           </div>
                         </el-form-item>
 
                         <el-form-item :label="$t('cluster.creation.multi_network')" prop="multi_network">
                           <el-switch v-model="multi_network" active-value="enable" inactive-value="disable" :active-text="$t('cluster.creation.enable')" :inactive-text="$t('cluster.creation.disable')" />
-                          <div><span class="input-help">{{$t('cluster.creation.network_interface_fannel_help')}}</span></div>
+                          <div class="input-help">{{$t('cluster.creation.network_interface_fannel_help')}}</div>
                         </el-form-item>
 
                         <el-form-item v-if="multi_network === 'enable'" :label="$t ('cluster.creation.network_interface')" prop="networkInterface">
@@ -256,15 +239,15 @@
                             <el-option value="off" label="bgp">bgp</el-option>
                             <el-option value="Always" label="ipip">ipip</el-option>
                           </el-select>
-                          <div v-if="form.calicoIpv4PoolIpip === 'off'">
-                            <div><span class="input-help">{{$t('cluster.creation.flannel_backend_help_route_base')}}</span></div>
-                            <div><span class="input-help">{{$t('cluster.creation.flannel_backend_help_route_advantage')}}</span></div>
-                            <div><span class="input-help">{{$t('cluster.creation.flannel_backend_help_route_inferiority')}}</span></div>
+                          <div v-if="form.calicoIpv4PoolIpip === 'off'" class="help-notes">
+                            <div class="input-help">{{$t('cluster.creation.flannel_backend_help_route_base')}}</div>
+                            <div class="input-help">{{$t('cluster.creation.flannel_backend_help_route_advantage')}}</div>
+                            <div class="input-help">{{$t('cluster.creation.flannel_backend_help_route_inferiority')}}</div>
                           </div>
-                          <div v-if="form.calicoIpv4PoolIpip === 'Always'">
-                            <div><span class="input-help">{{$t('cluster.creation.flannel_backend_help_channel_base')}}</span></div>
-                            <div><span class="input-help">{{$t('cluster.creation.flannel_backend_help_channel_advantage')}}</span></div>
-                            <div><span class="input-help">{{$t('cluster.creation.flannel_backend_help_channel_inferiority')}}</span></div>
+                          <div v-if="form.calicoIpv4PoolIpip === 'Always'" class="help-notes">
+                            <div class="input-help">{{$t('cluster.creation.flannel_backend_help_channel_base')}}</div>
+                            <div class="input-help">{{$t('cluster.creation.flannel_backend_help_channel_advantage')}}</div>
+                            <div class="input-help">{{$t('cluster.creation.flannel_backend_help_channel_inferiority')}}</div>
                           </div>
                         </el-form-item>
                         <el-form-item :label="$t('cluster.creation.multi_network')" prop="multi_network">
@@ -273,7 +256,7 @@
                             <el-option value="name" :label="$t('cluster.creation.network_name')">{{$t('cluster.creation.network_name')}}</el-option>
                             <el-option value="cidr" :label="$t('cluster.creation.network_cidr')">{{$t('cluster.creation.network_cidr')}}</el-option>
                           </el-select>
-                          <div><span class="input-help">{{$t('cluster.creation.network_interface_help')}}</span></div>
+                          <div class="input-help">{{$t('cluster.creation.network_interface_help')}}</div>
                         </el-form-item>
 
                         <el-form-item v-if="multi_network === 'name'" :label="$t ('cluster.creation.network_interface')" prop="networkInterface">
@@ -281,7 +264,7 @@
                         </el-form-item>
                         <el-form-item v-if="multi_network === 'cidr'" :label="$t ('cluster.creation.network_cidr')" prop="networkCidr">
                           <el-input v-model="form.networkCidr" clearable placeholder="10.0.1.0/24,10.0.2.0/24"></el-input>
-                          <div><span class="input-help">{{$t('cluster.creation.network_cidr_help')}}</span></div>
+                          <div class="input-help">{{$t('cluster.creation.network_cidr_help')}}</div>
                         </el-form-item>
                       </div>
 
@@ -291,10 +274,14 @@
                             <el-option value="Overlay">Overlay</el-option>
                             <el-option value="Native Routing">Native Routing</el-option>
                           </el-select>
-                          <div v-if="form.flannelBackend==='Overlay'"><span class="input-help">{{$t('cluster.creation.cilium_overlay_help')}}</span></div>
-                          <div v-if="form.flannelBackend==='Overlay'"><span class="input-help">{{$t('cluster.creation.cilium_overlay_help_more')}}</span></div>
-                          <div v-if="form.flannelBackend==='Native Routing'"><span class="input-help">{{$t('cluster.creation.cilium_native_help')}}</span></div>
-                          <div v-if="form.flannelBackend==='Native Routing'"><span class="input-help">{{$t('cluster.creation.cilium_native_help_more')}}</span></div>
+                          <div v-if="form.flannelBackend==='Overlay'" class="help-notes">
+                            <div class="input-help">{{$t('cluster.creation.cilium_overlay_help')}}</div>
+                            <div class="input-help">{{$t('cluster.creation.cilium_overlay_help_more')}}</div>
+                          </div>
+                          <div v-if="form.flannelBackend==='Native Routing'" class="help-notes">
+                            <div class="input-help">{{$t('cluster.creation.cilium_native_help')}}</div>
+                            <div class="input-help">{{$t('cluster.creation.cilium_native_help_more')}}</div>
+                          </div>
                         </el-form-item>
                         <el-form-item v-if="form.flannelBackend === 'Overlay'" :label="$t('cluster.creation.tunnel_name')" prop="ciliumTunnelMode">
                           <el-select style="width: 100%" v-model="form.ciliumTunnelMode" clearable>
@@ -306,20 +293,13 @@
                           <el-input v-model="form.ciliumNativeRoutingCidr" clearable></el-input>
                         </el-form-item>
                       </div>
-                    </el-col>
-                    <el-col :span="4"><br /></el-col>
-                  </el-row>
-                </el-card>
-              </el-scrollbar>
+                </div>
             </div>
           </fu-step>
           <fu-step id="component-setting" :title="$t('cluster.creation.step5')">
-            <div class="example">
-              <el-scrollbar style="height:100%">
-                <el-card>
-                  <el-row>
-                    <el-col :span="20">
-                      <el-form-item label="helm:" prop="helmVersion">
+            <div class="wizard-step-body">
+                <div class="wizard-form-wrap">
+                      <el-form-item label="Helm" prop="helmVersion">
                         <el-select style="width: 100%" v-model="form.helmVersion" clearable>
                           <el-option value="v3">v3</el-option>
                           <el-option value="v2">v2</el-option>
@@ -337,27 +317,27 @@
                       <el-form-item :label="$t ('cluster.creation.support_gpu')" prop="supportGpu">
                         <el-switch v-model="form.supportGpu" active-value="enable" inactive-value="disable" :active-text="$t('cluster.creation.enable')" :inactive-text="$t('cluster.creation.disable')" />
                       </el-form-item>
-                      <div>
+                      <div class="advanced-collapse">
                         <el-collapse accordion>
                           <el-collapse-item>
                             <template slot="title">
-                              ETCD {{$t('multi_cluster.senior_setting')}}
+                              <span class="advanced-title">ETCD {{$t('multi_cluster.senior_setting')}}</span>
                             </template>
-                            <div>
+                            <div class="advanced-content">
                               <el-form-item :label="$t('cluster.creation.etcd_data_dir')" prop="etcdDataDir">
                                 <el-input v-model="form.etcdDataDir" clearable></el-input>
                               </el-form-item>
                               <el-form-item :label="$t('cluster.creation.etcd_snapshot_count')" prop="etcdSnapshotCount">
                                 <el-input-number :min="0" v-model.number="form.etcdSnapshotCount"></el-input-number>
-                                <span class="input-help">{{$t('cluster.creation.etcd_snapshot_count_help')}}</span>
+                                <div class="input-help">{{$t('cluster.creation.etcd_snapshot_count_help')}}</div>
                               </el-form-item>
                               <el-form-item :label="$t('cluster.creation.etcd_compaction_retention')" prop="etcdCompactionRetention">
                                 <el-input-number :min="0" v-model.number="form.etcdCompactionRetention"></el-input-number>
-                                <span class="input-help">{{$t('cluster.creation.etcd_compaction_retention_help')}}</span>
+                                <div class="input-help">{{$t('cluster.creation.etcd_compaction_retention_help')}}</div>
                               </el-form-item>
                               <el-form-item :label="$t('cluster.creation.etcd_max_request')" prop="etcdMaxRequest">
                                 <el-input-number :min="0" v-model.number="form.etcdMaxRequest"></el-input-number>
-                                <span class="input-help">{{$t('cluster.creation.etcd_max_request_help')}}</span>
+                                <div class="input-help">{{$t('cluster.creation.etcd_max_request_help')}}</div>
                               </el-form-item>
                               <el-form-item :label="$t('cluster.creation.etcd_quota_backend')" prop="etcdQuotaBackend">
                                 <el-input-number :min="0" v-model.number="form.etcdQuotaBackend"></el-input-number>
@@ -366,31 +346,22 @@
                           </el-collapse-item>
                         </el-collapse>
                       </div>
-                    </el-col>
-                    <el-col :span="4"><br /></el-col>
-                  </el-row>
-                </el-card>
-              </el-scrollbar>
+                </div>
             </div>
           </fu-step>
           <fu-step id="node-setting-bare" :title="$t('cluster.creation.step6_of_bare_metal')">
-            <div class="example">
-              <el-scrollbar style="height:100%">
-                <el-card>
-                  <el-row>
-                    <el-col :span="20">
+            <div class="wizard-step-body">
+                <div class="wizard-form-wrap">
                       <el-form-item :label="$t ('cluster.creation.master_schedule_type')" prop="masterScheduleType">
                         <el-switch v-model="form.masterScheduleType" :disabled="scheduleType" active-value="enable" inactive-value="disable" :active-text="$t('cluster.creation.enable')" :inactive-text="$t('cluster.creation.disable')" />
                       </el-form-item>
                       <div v-if="form.provider === 'bareMetal'">
-                        <el-form-item>
-                          <span>{{$t ('cluster.creation.node_help')}}</span>
-                        </el-form-item>
+                        <el-alert class="node-hint-alert" :title="$t('cluster.creation.node_help')" type="info" show-icon :closable="false" />
                         <el-form-item label="Masters" prop="masters">
                           <el-select multiple filterable style="width: 100%" @change="toggle('master')" v-model="form.masters" clearable>
                             <el-option v-for="item of hosts" :key="item.label" :label="item.label" :value="item.value"></el-option>
                           </el-select>
-                          <div><span class="input-help">{{$t('cluster.creation.master_select_help')}}</span></div>
+                          <div class="input-help">{{$t('cluster.creation.master_select_help')}}</div>
                         </el-form-item>
                         <el-form-item label="Workers" prop="workers">
                           <el-select multiple filterable style="width: 100%" @change="toggle('worker')" v-model="form.workers" clearable>
@@ -406,12 +377,8 @@
                               <el-radio label="internal">{{$t('cluster.creation.default')}}</el-radio>
                               <el-radio label="external">VIP</el-radio>
                             </el-radio-group>
-                            <div v-if="form.lbMode === 'internal'">
-                              <span class="input-help">{{$t('cluster.creation.default_help')}}</span>
-                            </div>
-                            <div v-if="form.lbMode === 'external'">
-                              <span class="input-help">{{$t('cluster.creation.vip_help')}}</span>
-                            </div>
+                            <div v-if="form.lbMode === 'internal'" class="input-help">{{$t('cluster.creation.default_help')}}</div>
+                            <div v-if="form.lbMode === 'external'" class="input-help">{{$t('cluster.creation.vip_help')}}</div>
                           </el-form-item>
                           <el-form-item v-if="form.lbMode === 'external'" label="VIP" prop="lbKubeApiserverIp">
                             <el-input v-model="form.lbKubeApiserverIp" clearable></el-input>
@@ -433,12 +400,8 @@
                               <el-radio label="internal">{{$t('cluster.creation.default')}}</el-radio>
                               <el-radio label="external">VIP</el-radio>
                             </el-radio-group>
-                            <div v-if="form.lbMode === 'internal'">
-                              <span class="input-help">{{$t('cluster.creation.default_help')}}</span>
-                            </div>
-                            <div v-if="form.lbMode === 'external'">
-                              <span class="input-help">{{$t('cluster.creation.vip_help')}}</span>
-                            </div>
+                            <div v-if="form.lbMode === 'internal'" class="input-help">{{$t('cluster.creation.default_help')}}</div>
+                            <div v-if="form.lbMode === 'external'" class="input-help">{{$t('cluster.creation.vip_help')}}</div>
                           </el-form-item>
                           <el-form-item v-if="form.lbMode === 'external'" label="VIP" prop="lbKubeApiserverIp">
                             <el-input v-model="form.lbKubeApiserverIp" clearable></el-input>
@@ -449,176 +412,82 @@
                       <el-form-item :label="$t('cluster.creation.port')" prop="kubeApiServerPort">
                         <el-input-number @change="isPortAvailable()" v-model="form.kubeApiServerPort" clearable></el-input-number>
                       </el-form-item>
-                    </el-col>
-                    <el-col :span="4"><br /></el-col>
-                  </el-row>
-                </el-card>
-              </el-scrollbar>
+                </div>
             </div>
           </fu-step>
           <fu-step :title="$t('cluster.creation.step7')" id="overview">
-            <div class="example">
-              <el-scrollbar style="height:100%">
-                <el-card>
-                  <el-divider content-position="left">{{$t ('cluster.creation.base_setting')}}</el-divider>
-                  <el-row type="flex" justify="center">
-                    <el-col :span="6">
-                      <ul>{{$t ('cluster.creation.name')}}</ul>
-                      <ul>{{$t ('cluster.project')}}</ul>
-                      <ul>{{$t ('cluster.creation.provider')}}</ul>
-                      <ul>{{$t ('cluster.creation.version')}}</ul>
-                      <ul>{{$t ('cluster.creation.arch')}}</ul>
-                      <ul>{{$t ('cluster.creation.yum_repo')}}</ul>
-                    </el-col>
-                    <el-col :span="6">
-                      <ul>{{form.name}}</ul>
-                      <ul>{{form.projectName}}</ul>
-                      <ul v-if="form.provider === 'plan'">{{$t ('cluster.creation.provide_plan')}}</ul>
-                      <ul v-if="form.provider === 'bareMetal'">{{$t ('cluster.creation.provide_bare_metal')}}</ul>
-                      <ul>{{form.version}}</ul>
-                      <ul>{{form.architectures}}</ul>
-                      <ul>{{form.yumOperate}}</ul>
-                    </el-col>
-                  </el-row>
+            <div class="wizard-step-body">
+                <div class="wizard-review-wrap">
+                  <div class="ko-section-heading">{{$t ('cluster.creation.base_setting')}}</div>
+                  <div class="ko-kv-grid">
+                    <div class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.name')}}</span><span class="ko-kv-value">{{form.name || '-'}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.project')}}</span><span class="ko-kv-value">{{form.projectName || '-'}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.provider')}}</span><span class="ko-kv-value">{{form.provider === 'plan' ? $t('cluster.creation.provide_plan') : $t('cluster.creation.provide_bare_metal')}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.version')}}</span><span class="ko-kv-value ko-mono">{{form.version || '-'}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.arch')}}</span><span class="ko-kv-value ko-mono">{{form.architectures}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.yum_repo')}}</span><span class="ko-kv-value">{{form.yumOperate}}</span></div>
+                  </div>
 
-                  <el-divider content-position="left">{{$t ('cluster.creation.step2')}}</el-divider>
-                  <el-row type="flex" justify="center">
-                    <el-col :span="6">
-                      <ul>{{$t ('cluster.creation.node_ip_num')}}</ul>
-                      <ul>{{$t ('cluster.creation.pod_cidr')}}</ul>
-                      <ul>{{$t ('cluster.creation.service_cidr')}}</ul>
-                      <ul>{{$t ('cluster.creation.proxy_mode')}}</ul>
-                      <ul>{{$t ('cluster.creation.dns_cache')}}</ul>
-                      <ul>DnsDomain</ul>
-                      <ul>CgroupDriver</ul>
-                      <ul>{{$t ('cluster.creation.kubernetes_audit')}}</ul>
-                      <ul>NodePort {{$t ('cluster.creation.port_range')}}</ul>
-                      <ul>NodePort {{$t ('cluster.creation.address')}}</ul>
-                    </el-col>
-                    <el-col :span="6">
-                      <ul>{{form.maxNodePodNum}}</ul>
-                      <ul>{{form.kubePodSubnet}}</ul>
-                      <ul>{{form.kubeServiceSubnet}}</ul>
-                      <ul>{{form.kubeProxyMode}}</ul>
-                      <ul v-if="form.enableDnsCache === 'enable'">{{$t ('commons.button.enable')}}</ul>
-                      <ul v-if="form.enableDnsCache === 'disable'">{{$t ('commons.button.disable')}}</ul>
-                      <ul>{{form.kubeDnsDomain}}</ul>
-                      <ul>{{form.cgroupDriver}}</ul>
-                      <ul v-if="form.kubernetesAudit === 'yes'">{{$t ('commons.button.enable')}}</ul>
-                      <ul v-if="form.kubernetesAudit === 'no'">{{$t ('commons.button.disable')}}</ul>
-                      <ul>{{form.kubeServiceNodePortRange1}} - {{form.kubeServiceNodePortRange2}}</ul>
-                      <ul>{{form.nodeportAddress}}</ul>
-                    </el-col>
-                  </el-row>
+                  <div class="ko-section-heading">{{$t ('cluster.creation.step2')}}</div>
+                  <div class="ko-kv-grid">
+                    <div class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.node_ip_num')}}</span><span class="ko-kv-value ko-mono">{{form.maxNodePodNum}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.pod_cidr')}}</span><span class="ko-kv-value ko-mono">{{form.kubePodSubnet}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.service_cidr')}}</span><span class="ko-kv-value ko-mono">{{form.kubeServiceSubnet}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.proxy_mode')}}</span><span class="ko-kv-value">{{form.kubeProxyMode}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.dns_cache')}}</span><span class="ko-kv-value">{{form.enableDnsCache === 'enable' ? $t('commons.button.enable') : $t('commons.button.disable')}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">DnsDomain</span><span class="ko-kv-value ko-mono">{{form.kubeDnsDomain}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">CgroupDriver</span><span class="ko-kv-value ko-mono">{{form.cgroupDriver}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.kubernetes_audit')}}</span><span class="ko-kv-value">{{form.kubernetesAudit === 'yes' ? $t('commons.button.enable') : $t('commons.button.disable')}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">NodePort {{$t ('cluster.creation.port_range')}}</span><span class="ko-kv-value ko-mono">{{form.kubeServiceNodePortRange1}} - {{form.kubeServiceNodePortRange2}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">NodePort {{$t ('cluster.creation.address')}}</span><span class="ko-kv-value ko-mono">{{form.nodeportAddress || '-'}}</span></div>
+                  </div>
 
-                  <el-divider content-position="left">{{$t ('cluster.creation.step3')}}</el-divider>
-                  <el-row type="flex" justify="center">
-                    <el-col :span="6">
-                      <ul>{{$t ('cluster.creation.runtime_type')}}</ul>
-                      <ul v-if="form.runtimeType === 'docker'">{{$t ('cluster.creation.docker_mirror_registry')}}</ul>
-                      <ul v-if="form.runtimeType === 'docker'">{{$t ('cluster.creation.docker_remote_api')}}</ul>
-                      <ul v-if="form.runtimeType === 'docker'">{{$t ('cluster.creation.docker_storage_dir')}}</ul>
-                      <ul v-if="form.runtimeType === 'docker'">{{$t ('cluster.creation.subnet')}}</ul>
-                      <ul v-if="form.runtimeType === 'containerd'">{{$t ('cluster.creation.docker_storage_dir')}}</ul>
-                    </el-col>
-                    <el-col :span="6">
-                      <ul>{{form.runtimeType}}</ul>
-                      <ul v-if="form.runtimeType === 'docker' && form.dockerMirrorRegistry === 'enable'">{{$t ('commons.button.enable')}}</ul>
-                      <ul v-if="form.runtimeType === 'docker' && form.dockerMirrorRegistry === 'disable'">{{$t ('commons.button.disable')}}</ul>
-                      <ul v-if="form.runtimeType === 'docker' && form.dockerRemoteApi === 'enable'">{{$t ('commons.button.enable')}}</ul>
-                      <ul v-if="form.runtimeType === 'docker' && form.dockerRemoteApi === 'disable'">{{$t ('commons.button.disable')}}</ul>
-                      <ul v-if="form.runtimeType === 'docker'">{{form.dockerStorageDir}}</ul>
-                      <ul v-if="form.runtimeType === 'docker'">{{form.dockerSubnet}}</ul>
-                      <ul v-if="form.runtimeType === 'containerd'">{{form.containerdStorageDir}}</ul>
-                    </el-col>
-                  </el-row>
+                  <div class="ko-section-heading">{{$t ('cluster.creation.step3')}}</div>
+                  <div class="ko-kv-grid">
+                    <div class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.runtime_type')}}</span><span class="ko-kv-value ko-mono">{{form.runtimeType}}</span></div>
+                    <div v-if="form.runtimeType === 'docker'" class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.docker_mirror_registry')}}</span><span class="ko-kv-value">{{form.dockerMirrorRegistry === 'enable' ? $t('commons.button.enable') : $t('commons.button.disable')}}</span></div>
+                    <div v-if="form.runtimeType === 'docker'" class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.docker_remote_api')}}</span><span class="ko-kv-value">{{form.dockerRemoteApi === 'enable' ? $t('commons.button.enable') : $t('commons.button.disable')}}</span></div>
+                    <div v-if="form.runtimeType === 'docker'" class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.docker_storage_dir')}}</span><span class="ko-kv-value ko-mono">{{form.dockerStorageDir}}</span></div>
+                    <div v-if="form.runtimeType === 'docker'" class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.subnet')}}</span><span class="ko-kv-value ko-mono">{{form.dockerSubnet}}</span></div>
+                    <div v-if="form.runtimeType === 'containerd'" class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.docker_storage_dir')}}</span><span class="ko-kv-value ko-mono">{{form.containerdStorageDir}}</span></div>
+                  </div>
 
-                  <el-divider content-position="left">{{$t ('cluster.creation.step4')}}</el-divider>
-                  <el-row type="flex" justify="center">
-                    <el-col :span="6">
-                      <ul>{{$t ('cluster.creation.network_type')}}</ul>
-                      <ul>{{$t ('cluster.creation.flannel_backend')}}</ul>
-                      <ul v-if="form.networkType === 'calico' && multi_network === 'name'">{{$t ('cluster.creation.network_interface')}}</ul>
-                      <ul v-if="form.networkType === 'calico' && multi_network === 'cidr'">{{$t ('cluster.creation.network_cidr')}}</ul>
-                      <ul v-if="form.networkType === 'flannel' && multi_network === 'enable'">{{$t ('cluster.creation.network_interface')}}</ul>
-                    </el-col>
-                    <el-col :span="6">
-                      <ul>{{form.networkType}}</ul>
-                      <ul v-if="form.networkType !== 'calico'">{{form.flannelBackend}}</ul>
-                      <ul v-if="form.networkType === 'calico' && form.calicoIpv4PoolIpip === 'off'">bgp</ul>
-                      <ul v-if="form.networkType === 'calico' && form.calicoIpv4PoolIpip === 'Always'">ipip</ul>
+                  <div class="ko-section-heading">{{$t ('cluster.creation.step4')}}</div>
+                  <div class="ko-kv-grid">
+                    <div class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.network_type')}}</span><span class="ko-kv-value">{{form.networkType}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.flannel_backend')}}</span><span class="ko-kv-value">{{form.networkType !== 'calico' ? form.flannelBackend : (form.calicoIpv4PoolIpip === 'off' ? 'bgp' : 'ipip')}}</span></div>
+                    <div v-if="(form.networkType === 'calico' && multi_network === 'name') || (form.networkType === 'flannel' && multi_network === 'enable')" class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.network_interface')}}</span><span class="ko-kv-value ko-mono">{{form.networkInterface}}</span></div>
+                    <div v-if="form.networkType === 'calico' && multi_network === 'cidr'" class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.network_cidr')}}</span><span class="ko-kv-value ko-mono">{{form.networkCidr}}</span></div>
+                  </div>
 
-                      <ul v-if="form.networkType === 'calico' && multi_network === 'name'">{{form.networkInterface}}</ul>
-                      <ul v-if="form.networkType === 'calico' && multi_network === 'cidr'">{{form.networkCidr}}</ul>
-                      <ul v-if="form.networkType === 'flannel' && multi_network === 'enable'">{{form.networkInterface}}</ul>
-                    </el-col>
-                  </el-row>
+                  <div class="ko-section-heading">{{$t ('cluster.creation.step5')}}</div>
+                  <div class="ko-kv-grid">
+                    <div class="ko-kv-item"><span class="ko-kv-label">Helm</span><span class="ko-kv-value ko-mono">{{form.helmVersion}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.ingress_type')}}</span><span class="ko-kv-value">{{form.ingressControllerType}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.support_gpu')}}</span><span class="ko-kv-value">{{form.supportGpu === 'enable' ? $t('commons.button.enable') : $t('commons.button.disable')}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">ETCD {{$t ('cluster.creation.etcd_data_dir')}}</span><span class="ko-kv-value ko-mono">{{form.etcdDataDir}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">ETCD {{$t ('cluster.creation.etcd_snapshot_count')}}</span><span class="ko-kv-value ko-mono">{{form.etcdSnapshotCount}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">ETCD {{$t ('cluster.creation.etcd_compaction_retention')}}</span><span class="ko-kv-value ko-mono">{{form.etcdCompactionRetention}} {{$t ('cluster.detail.monitor.hour')}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">ETCD {{$t ('cluster.creation.etcd_max_request')}}</span><span class="ko-kv-value ko-mono">{{form.etcdMaxRequest}} MiB</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">ETCD {{$t ('cluster.creation.etcd_quota_backend')}}</span><span class="ko-kv-value ko-mono">{{form.etcdQuotaBackend}} GB</span></div>
+                  </div>
 
-                  <el-divider content-position="left">{{$t ('cluster.creation.step5')}}</el-divider>
-                  <el-row type="flex" justify="center">
-                    <el-col :span="6">
-                      <ul>helm</ul>
-                      <ul>{{$t ('cluster.creation.ingress_type')}}</ul>
-                      <ul>{{$t ('cluster.creation.support_gpu')}}</ul>
-                      <ul>ETCD {{$t ('cluster.creation.etcd_data_dir')}}</ul>
-                      <ul>ETCD {{$t ('cluster.creation.etcd_snapshot_count')}}</ul>
-                      <ul>ETCD {{$t ('cluster.creation.etcd_compaction_retention')}}</ul>
-                      <ul>ETCD {{$t ('cluster.creation.etcd_max_request')}}</ul>
-                      <ul>ETCD {{$t ('cluster.creation.etcd_quota_backend')}}</ul>
-                    </el-col>
-                    <el-col :span="6">
-                      <ul>{{form.helmVersion}}</ul>
-                      <ul>{{form.ingressControllerType}}</ul>
-                      <ul v-if="form.supportGpu === 'enable'">{{$t ('commons.button.enable')}}</ul>
-                      <ul v-if="form.supportGpu === 'disable'">{{$t ('commons.button.disable')}}</ul>
-                      <ul>{{form.etcdDataDir}}</ul>
-                      <ul>{{form.etcdSnapshotCount}}</ul>
-                      <ul>{{form.etcdCompactionRetention}} {{$t ('cluster.detail.monitor.hour')}}</ul>
-                      <ul>{{form.etcdMaxRequest}} MiB</ul>
-                      <ul>{{form.etcdQuotaBackend}} GB</ul>
-                    </el-col>
-                  </el-row>
-
-                  <el-divider content-position="left">{{$t ('cluster.creation.step6_of_bare_metal')}}</el-divider>
-                  <el-row type="flex" justify="center" v-if="form.provider === 'plan'">
-                    <el-col :span="6">
-                      <ul>{{$t ('cluster.creation.step6_of_plan')}}</ul>
-                      <ul>{{$t ('cluster.creation.worker_num')}}</ul>
-                      <ul>{{$t ('cluster.creation.cluster_high_availability')}}</ul>
-                      <ul v-if="isMultiMaster && form.lbMode === 'external'">VIP</ul>
-                      <ul>{{$t('cluster.creation.port')}}</ul>
-                    </el-col>
-                    <el-col :span="6">
-                      <ul>{{form.plan}}</ul>
-                      <ul>{{form.workerAmount}}</ul>
-                      <ul>{{form.lbMode}}</ul>
-                      <ul v-if="isMultiMaster && form.lbMode === 'external'">{{form.lbKubeApiserverIp}}</ul>
-                      <ul>{{form.kubeApiServerPort}}</ul>
-                    </el-col>
-                  </el-row>
-                  <el-row type="flex" justify="center" v-if="form.provider === 'bareMetal'">
-                    <el-col :span="6">
-                      <ul>Masters</ul>
-                      <ul>Workers</ul>
-                      <ul>{{$t ('cluster.creation.cluster_high_availability')}}</ul>
-                      <ul v-if="isMultiMaster && form.lbMode === 'external'">VIP</ul>
-                      <ul>{{$t('cluster.creation.port')}}</ul>
-                    </el-col>
-                    <el-col :span="6">
-                      <el-tooltip :content="getHostName(form.masters)" placement="top">
-                        <ul>{{getHostName(form.masters).length > 30 ? getHostName(form.masters).substring(0, 30) + '...' : getHostName(form.masters)}}</ul>
-                      </el-tooltip>
-                      <el-tooltip :content="getHostName(form.workers)" placement="top">
-                        <ul>{{getHostName(form.workers).length > 30 ? getHostName(form.workers).substring(0, 30) + '...' : getHostName(form.workers)}}</ul>
-                      </el-tooltip>
-                      <ul>{{form.lbMode}}</ul>
-                      <ul v-if="isMultiMaster && form.lbMode === 'external'">{{form.lbKubeApiserverIp}}</ul>
-                      <ul>{{form.kubeApiServerPort}}</ul>
-                    </el-col>
-                  </el-row>
-                  <br>
-                </el-card>
-              </el-scrollbar>
+                  <div class="ko-section-heading">{{$t ('cluster.creation.step6_of_bare_metal')}}</div>
+                  <div class="ko-kv-grid" v-if="form.provider === 'plan'">
+                    <div class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.step6_of_plan')}}</span><span class="ko-kv-value">{{form.plan || '-'}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.worker_num')}}</span><span class="ko-kv-value ko-mono">{{form.workerAmount}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.cluster_high_availability')}}</span><span class="ko-kv-value">{{form.lbMode}}</span></div>
+                    <div v-if="isMultiMaster() && form.lbMode === 'external'" class="ko-kv-item"><span class="ko-kv-label">VIP</span><span class="ko-kv-value ko-mono">{{form.lbKubeApiserverIp}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">{{$t('cluster.creation.port')}}</span><span class="ko-kv-value ko-mono">{{form.kubeApiServerPort}}</span></div>
+                  </div>
+                  <div class="ko-kv-grid" v-if="form.provider === 'bareMetal'">
+                    <div class="ko-kv-item"><span class="ko-kv-label">Masters</span><span class="ko-kv-value ko-mono">{{getHostName(form.masters) || '-'}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">Workers</span><span class="ko-kv-value ko-mono">{{getHostName(form.workers) || '-'}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">{{$t ('cluster.creation.cluster_high_availability')}}</span><span class="ko-kv-value">{{form.lbMode}}</span></div>
+                    <div v-if="isMultiMaster() && form.lbMode === 'external'" class="ko-kv-item"><span class="ko-kv-label">VIP</span><span class="ko-kv-value ko-mono">{{form.lbKubeApiserverIp}}</span></div>
+                    <div class="ko-kv-item"><span class="ko-kv-label">{{$t('cluster.creation.port')}}</span><span class="ko-kv-value ko-mono">{{form.kubeApiServerPort}}</span></div>
+                  </div>
+                </div>
             </div>
           </fu-step>
         </fu-steps>
@@ -1227,15 +1096,126 @@ export default {
 }
 </script>
 <style lang="scss" scoped>
-.example {
-  height: 450px;
-  margin: 1% 10%;
-  ul {
-    height: 20px;
+.cluster-create-wizard {
+  ::v-deep .fu-steps__container {
+    margin-top: 16px;
   }
-  ::v-deep .el-scrollbar__wrap {
-    height: 100%;
-    overflow-x: hidden;
+
+  ::v-deep .fu-steps__footer {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--ko-border);
   }
+}
+
+.wizard-step-body {
+  margin-top: 16px;
+  border: 1px solid var(--ko-border);
+  border-radius: var(--ko-radius-lg);
+  background-color: var(--ko-surface);
+}
+
+.wizard-form-wrap {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 24px 28px;
+}
+
+.wizard-review-wrap {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 20px 28px 28px;
+}
+
+.cidr-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cidr-part {
+  flex: 1;
+  min-width: 0;
+}
+
+.cidr-sep {
+  font-family: var(--ko-font-mono);
+  font-weight: 600;
+  color: var(--ko-ink-3);
+}
+
+.cidr-summary {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: var(--ko-radius-md);
+  background-color: var(--ko-success-soft);
+  border: 1px solid var(--ko-success-border);
+  color: #166534;
+  font-size: 12px;
+  line-height: 1.5;
+
+  .cidr-metric {
+    font-family: var(--ko-font-mono);
+    font-weight: 700;
+    margin: 0 3px;
+  }
+}
+
+.port-range-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.port-range-sep {
+  color: var(--ko-ink-3);
+  font-weight: 600;
+}
+
+.advanced-collapse {
+  margin-top: 12px;
+  border: 1px solid var(--ko-border);
+  border-radius: var(--ko-radius-lg);
+  overflow: hidden;
+
+  ::v-deep .el-collapse {
+    border: none;
+  }
+
+  ::v-deep .el-collapse-item__header {
+    padding: 0 16px;
+    background-color: var(--ko-surface-subtle);
+    border-bottom: 1px solid transparent;
+    font-weight: 600;
+    color: var(--ko-ink-2);
+
+    &.is-active {
+      border-bottom-color: var(--ko-border);
+    }
+  }
+
+  ::v-deep .el-collapse-item__wrap {
+    border-bottom: none;
+  }
+
+  ::v-deep .el-collapse-item__content {
+    padding: 18px 16px 4px;
+  }
+}
+
+.help-notes {
+  margin-top: 6px;
+  padding: 8px 12px;
+  border-radius: var(--ko-radius-md);
+  background-color: var(--ko-surface-subtle);
+  border: 1px solid var(--ko-border);
+
+  .input-help {
+    margin-top: 2px;
+  }
+}
+
+.node-hint-alert {
+  margin-bottom: 16px;
 }
 </style>

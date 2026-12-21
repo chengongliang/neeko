@@ -1,127 +1,72 @@
 <template>
-  <layout-content :header="$t('automatic.region.name')" :description="$t('automatic.region.description')"
-                  v-loading="loading">
+  <layout-content :header="$t('automatic.region.name')" :description="$t('automatic.region.description')" v-loading="loading">
     <complex-table
-            :data="data"
-            :pagination-config="paginationConfig"
-            :search-config="searchConfig"
-            @search="search"
-            :selects.sync="selects">
+      :data="data"
+      :pagination-config="paginationConfig"
+      :search-config="searchConfig"
+      @search="search"
+      :selects.sync="selects"
+    >
       <template #header>
-        <el-button-group>
-          <el-button size="small" @click="create()">
+        <div class="ko-toolbar-actions">
+          <el-button size="small" type="primary" icon="el-icon-plus" @click="create()">
             {{ $t("commons.button.create") }}
           </el-button>
-          <el-button size="small" @click="del()" :disabled="selects.length===0">
+          <el-button size="small" type="danger" plain icon="el-icon-delete" @click="del()" :disabled="selects.length === 0">
             {{ $t("commons.button.delete") }}
           </el-button>
-        </el-button-group>
+        </div>
       </template>
-      <el-table-column type="selection" fix></el-table-column>
-      <el-table-column sortable prop="name" :label="$t('commons.table.name')" mix-width="100">
+      <el-table-column type="selection" width="44" fix></el-table-column>
+      <el-table-column sortable prop="name" :label="$t('commons.table.name')" min-width="140" show-overflow-tooltip>
         <template v-slot:default="{ row }">
           <el-link type="info" @click="openDetailPage(row)">{{ row.name }}</el-link>
         </template>
       </el-table-column>
-      <el-table-column sortable prop="regionVars['provider']"
-              :label="$t('automatic.cloud_provider')"
-              mix-width="100">
+      <el-table-column sortable prop="regionVars['provider']" :label="$t('automatic.cloud_provider')" min-width="130">
         <template v-slot:default="{row}">
           <cloud-providers :provider="row.regionVars['provider']"></cloud-providers>
         </template>
       </el-table-column>
-      <el-table-column sortable prop="datacenter"
-              :label="$t('automatic.datacenter')"
-              mix-width="100"
-              v-slot:default="{ row }"
-      >{{ row.datacenter }}
+      <el-table-column sortable prop="datacenter" :label="$t('automatic.datacenter')" min-width="140" show-overflow-tooltip />
+      <el-table-column sortable prop="createdAt" :label="$t('commons.table.create_time')" width="154">
+        <template v-slot:default="{ row }"><span class="ko-time-cell">{{ row.createdAt | datetimeFormat }}</span></template>
       </el-table-column>
-      <el-table-column sortable prop="createdAt" :label="$t('commons.table.create_time')">
-        <template v-slot:default="{ row }">{{ row.createdAt | datetimeFormat }}</template>
-      </el-table-column>
-      <fu-table-operations :buttons="buttons" :label="$t('commons.table.action')"/>
+      <fu-table-operations :buttons="buttons" :label="$t('commons.table.action')" width="110" />
     </complex-table>
-    <el-dialog :title="$t('automatic.detail')" :visible.sync="openDetail">
-      <div style=" text-align: center;">
-        <div align="center" style="margin-top: 15px">
-          <table style="width: 90%" class="myTable"  v-if="item.provider==='vSphere'">
-            <tr>
-              <td>{{ $t("commons.table.name") }}</td>
-              <td>{{ item.name }}</td>
-            </tr>
-            <tr>
-              <td>{{ $t("automatic.cloud_provider") }}</td>
-              <td>{{ item.regionVars.provider}}</td>
-            </tr>
-            <tr>
-              <td>{{ $t("automatic.datacenter") }}</td>
-              <td>{{ item.datacenter }}</td>
-            </tr>
-            <tr>
-              <td>{{ $t("automatic.region.vcenter_host") }}</td>
-              <td>{{ item.regionVars.host }}</td>
-            </tr>
-            <tr>
-              <td>{{ $t("automatic.region.vcenter_username") }}</td>
-              <td>{{ item.regionVars.username }}</td>
-            </tr>
-          </table>
-          <table style="width: 90%" class="myTable"  v-if="item.provider==='FusionCompute'">
-            <tr>
-              <td>{{ $t("commons.table.name") }}</td>
-              <td>{{ item.name }}</td>
-            </tr>
-            <tr>
-              <td>{{ $t("automatic.cloud_provider") }}</td>
-              <td>{{ item.regionVars.provider}}</td>
-            </tr>
-            <tr>
-              <td>{{ $t("automatic.datacenter") }}</td>
-              <td>{{ item.datacenter }}</td>
-            </tr>
-            <tr>
-              <td>{{ $t("automatic.region.fusionCompute_server") }}</td>
-              <td>{{ item.regionVars.server }}</td>
-            </tr>
-            <tr>
-              <td>{{ $t("automatic.region.vcenter_username") }}</td>
-              <td>{{ item.regionVars.user }}</td>
-            </tr>
-          </table>
-          <table style="width: 90%" class="myTable"  v-if="item.provider==='OpenStack'">
-            <tr>
-              <td>{{ $t("commons.table.name") }}</td>
-              <td>{{ item.name }}</td>
-            </tr>
-            <tr>
-              <td>{{ $t("automatic.cloud_provider") }}</td>
-              <td>{{ item.regionVars.provider}}</td>
-            </tr>
-            <tr>
-              <td>{{ $t("automatic.datacenter") }}</td>
-              <td>{{ item.datacenter }}</td>
-            </tr>
-            <tr>
-              <td>{{ $t("automatic.region.openstack_identity") }}</td>
-              <td>{{ item.regionVars.identity }}</td>
-            </tr>
-            <tr>
-              <td>{{ $t("automatic.region.vcenter_username") }}</td>
-              <td>{{ item.regionVars.username }}</td>
-            </tr>
-            <tr>
-              <td>{{ $t("automatic.region.openstack_project") }}</td>
-              <td>{{ item.regionVars.projectId }}</td>
-            </tr>
-            <tr>
-              <td>{{ $t("automatic.region.openstack_domain") }}</td>
-              <td>{{ item.regionVars.domainName }}</td>
-            </tr>
-          </table>
-        </div>
-      </div>
+
+    <el-dialog :title="$t('automatic.detail')" width="600px" :visible.sync="openDetail" append-to-body>
+      <table class="myTable ko-dialog-table" v-if="item.provider === 'vSphere'">
+        <tbody>
+          <tr><td>{{ $t("commons.table.name") }}</td><td>{{ item.name }}</td></tr>
+          <tr><td>{{ $t("automatic.cloud_provider") }}</td><td>{{ item.regionVars.provider }}</td></tr>
+          <tr><td>{{ $t("automatic.datacenter") }}</td><td>{{ item.datacenter }}</td></tr>
+          <tr><td>{{ $t("automatic.region.vcenter_host") }}</td><td class="ko-mono">{{ item.regionVars.host }}</td></tr>
+          <tr><td>{{ $t("automatic.region.vcenter_username") }}</td><td class="ko-mono">{{ item.regionVars.username }}</td></tr>
+        </tbody>
+      </table>
+      <table class="myTable ko-dialog-table" v-if="item.provider === 'FusionCompute'">
+        <tbody>
+          <tr><td>{{ $t("commons.table.name") }}</td><td>{{ item.name }}</td></tr>
+          <tr><td>{{ $t("automatic.cloud_provider") }}</td><td>{{ item.regionVars.provider }}</td></tr>
+          <tr><td>{{ $t("automatic.datacenter") }}</td><td>{{ item.datacenter }}</td></tr>
+          <tr><td>{{ $t("automatic.region.fusionCompute_server") }}</td><td class="ko-mono">{{ item.regionVars.server }}</td></tr>
+          <tr><td>{{ $t("automatic.region.vcenter_username") }}</td><td class="ko-mono">{{ item.regionVars.user }}</td></tr>
+        </tbody>
+      </table>
+      <table class="myTable ko-dialog-table" v-if="item.provider === 'OpenStack'">
+        <tbody>
+          <tr><td>{{ $t("commons.table.name") }}</td><td>{{ item.name }}</td></tr>
+          <tr><td>{{ $t("automatic.cloud_provider") }}</td><td>{{ item.regionVars.provider }}</td></tr>
+          <tr><td>{{ $t("automatic.datacenter") }}</td><td>{{ item.datacenter }}</td></tr>
+          <tr><td>{{ $t("automatic.region.openstack_identity") }}</td><td class="ko-mono">{{ item.regionVars.identity }}</td></tr>
+          <tr><td>{{ $t("automatic.region.vcenter_username") }}</td><td class="ko-mono">{{ item.regionVars.username }}</td></tr>
+          <tr><td>{{ $t("automatic.region.openstack_project") }}</td><td class="ko-mono">{{ item.regionVars.projectId }}</td></tr>
+          <tr><td>{{ $t("automatic.region.openstack_domain") }}</td><td>{{ item.regionVars.domainName }}</td></tr>
+        </tbody>
+      </table>
       <span slot="footer" class="dialog-footer">
-          <el-button @click="openDetail = false">{{ $t("commons.button.cancel") }}</el-button>
+        <el-button @click="openDetail = false">{{ $t("commons.button.close") }}</el-button>
       </span>
     </el-dialog>
   </layout-content>

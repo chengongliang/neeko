@@ -1,58 +1,59 @@
 <template>
-
   <layout-content :header="$t('user.user')">
-    <complex-table :data="data" :search-config="searchConfig"
-                   :pagination-config="paginationConfig" @search="search" v-loading="loading"
-                   :selects.sync="selects" :fit="true">
-      <template #toolbar>
-        <el-button-group>
-          <el-button size="small" @click="create()">{{ $t("commons.button.create") }}</el-button>
-          <el-button size="small" @click="onGrant()">{{ $t("commons.button.authorize") }}</el-button>
-          <el-button size="small" :disabled="selects.length===0" @click="del()">{{ $t("commons.button.delete") }}
-          </el-button>
-        </el-button-group>
+    <complex-table
+      :data="data"
+      :search-config="searchConfig"
+      :pagination-config="paginationConfig"
+      @search="search"
+      v-loading="loading"
+      :selects.sync="selects"
+      :fit="true"
+    >
+      <template #header>
+        <div class="ko-toolbar-actions">
+          <el-button size="small" type="primary" icon="el-icon-plus" @click="create()">{{ $t("commons.button.create") }}</el-button>
+          <el-button size="small" icon="el-icon-key" @click="onGrant()">{{ $t("commons.button.authorize") }}</el-button>
+          <el-button size="small" type="danger" plain icon="el-icon-delete" :disabled="selects.length === 0" @click="del()">{{ $t("commons.button.delete") }}</el-button>
+        </div>
       </template>
-      <el-table-column type="selection" fix></el-table-column>
-      <el-table-column sortable :label="$t('commons.table.name')" prop="name" mix-width="120">
+      <el-table-column type="selection" width="44" fix></el-table-column>
+      <el-table-column sortable :label="$t('commons.table.name')" prop="name" min-width="130" show-overflow-tooltip>
         <template v-slot:default="{row}">
-          <el-row>
-            <el-col :span="18">
-              {{ row.name }}<br/>
-            </el-col>
-          </el-row>
+          <span class="user-name">{{ row.name }}</span>
         </template>
       </el-table-column>
-      <el-table-column sortable :label="$t('user.email')" prop="email" min-width="120">
+      <el-table-column sortable :label="$t('user.email')" prop="email" min-width="180" show-overflow-tooltip />
+      <el-table-column sortable prop="status" :label="$t('commons.table.status')" width="100">
         <template v-slot:default="{row}">
-          <el-row>
-            <el-col>
-              {{ row.email }}
-            </el-col>
-          </el-row>
+          <el-switch
+            :disabled="currentUser.user && (currentUser.user.name === row.name || row.name === 'admin')"
+            @change="changeStatus(row)"
+            v-model="row.status"
+            active-value="active"
+            inactive-value="passive"
+          />
         </template>
       </el-table-column>
-      <el-table-column sortable prop="status" :label="$t('commons.table.status')">
+      <el-table-column sortable prop="type" :label="$t('user.type')" width="110">
         <template v-slot:default="{row}">
-          <el-switch :disabled="currentUser.user.name === row.name || row.name === 'admin'" @change="changeStatus(row)" v-model="row.status" active-value="active" inactive-value="passive" />
+          <el-tag size="mini" :type="row.type === 'LDAP' ? '' : 'info'">
+            {{ row.type === 'LDAP' ? $t("user.ldap") : $t("user.local") }}
+          </el-tag>
         </template>
       </el-table-column>
-      <el-table-column sortable prop="type" :label="$t('user.type')">
+      <el-table-column sortable prop="role" :label="$t('user.role')" width="120">
         <template v-slot:default="{row}">
-          <span v-if="row.type === 'LDAP'">{{ $t("user.ldap") }}</span>
-          <span v-if="row.type === 'LOCAL'">{{ $t("user.local") }}</span>
+          <el-tag size="mini" :type="row.role === 'admin' ? 'warning' : 'info'">
+            {{ $t(`commons.role.${row.role}`) }}
+          </el-tag>
         </template>
       </el-table-column>
-      <el-table-column sortable prop="role" :label="$t('user.role')" min-width="80">
+      <el-table-column sortable :label="$t('commons.table.create_time')" prop="createdAt" width="154">
         <template v-slot:default="{row}">
-          <span size="small">{{ $t(`commons.role.${row.role}`) }}</span>
+          <span class="ko-time-cell">{{ row.createdAt | datetimeFormat }}</span>
         </template>
       </el-table-column>
-      <el-table-column sortable :label="$t('commons.table.create_time')" prop="createdAt" min-width="100">
-        <template v-slot:default="{row}">
-          {{ row.createdAt | datetimeFormat }}
-        </template>
-      </el-table-column>
-      <fu-table-operations :buttons="buttons" :label="$t('commons.table.action')" fix/>
+      <fu-table-operations :buttons="buttons" :label="$t('commons.table.action')" width="110" fix />
     </complex-table>
   </layout-content>
 </template>

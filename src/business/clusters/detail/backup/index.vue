@@ -1,119 +1,100 @@
 <template>
   <div>
-    <el-tabs v-model="activeName" tab-position="left" @tab-click="handleClick()" style="margin-bottom: 30px;" v-loading="loading">
+    <el-tabs v-model="activeName" tab-position="left" @tab-click="handleClick()" class="backup-tabs" v-loading="loading">
       <el-tab-pane label="ETCD" :name="$t('cluster.detail.backup.backup_recover')">
-        <el-row type="flex">
-          <el-col :span="12">
-            <el-form :model="strategyForm" ref="strategyForm" :rules="rules" label-width="150px" label-position="left">
-              <el-card style="height: 450px">
-                <div slot="header" class="clearfix">
-                  <span>{{ $t("cluster.detail.backup.backup_strategy") }}</span>
-                </div>
-                <el-col :span="20">
-                  <el-form-item :label="$t('cluster.detail.backup.backup_interval')" prop="cron">
-                    <el-input-number style="width:100%" :step="1" step-strictly :max="300" v-model.number="strategyForm.cron" clearable />
-                    <div><span class="input-help">1 - 300</span></div>
-                  </el-form-item>
-                  <el-form-item :label="$t('cluster.detail.backup.retained_number')" prop="saveNum">
-                    <el-input-number style="width:100%" :step="1" step-strictly :max="300" v-model.number="strategyForm.saveNum" clearable />
-                    <div><span class="input-help">1 - 300 {{ $t("cluster.detail.backup.backup_help") }} </span></div>
-                  </el-form-item>
-                  <el-form-item :label="$t('cluster.detail.backup.backup_account')" prop="backupAccountName">
-                    <el-select style="width:100%" size="small" allow-create filterable v-model="strategyForm.backupAccountName">
-                      <el-option v-for="b in backupAccounts" :key="b.name" :label="b.name" :value="b.name">
-                        {{ b.name }}({{ b.bucket }})
-                      </el-option>
-                    </el-select>
-                    <div><span class="input-help">{{ $t("cluster.detail.backup.backup_account_help") }}</span></div>
-                  </el-form-item>
-                  <el-form-item :label="$t('cluster.detail.backup.status')" prop="status">
-                    <el-select style="width:100%" size="small" v-model="strategyForm.status">
-                      <el-option :label="$t('commons.button.enable')" value="ENABLE">{{ $t("commons.button.enable") }}
-                      </el-option>
-                      <el-option :label="$t('commons.button.disable')" value="DISABLE">
-                        {{ $t("commons.button.disable") }}
-                      </el-option>
-                    </el-select>
-                  </el-form-item>
-                  <el-form-item style="float: right">
-                    <el-button :disabled="strategyForm.id == '' || submitLoading" @click="backupNow('strategyForm')">
-                      {{ $t("cluster.detail.backup.backup_now") }}
-                    </el-button>
-                    <el-button type="primary" :disabled="submitLoading" @click="onSubmit('strategyForm')" v-preventReClick>
-                      {{ $t("commons.button.submit") }}
-                    </el-button>
-                  </el-form-item>
-                </el-col>
-              </el-card>
-            </el-form>
-          </el-col>
-          <el-col :span="12">
-            <el-card style="height: 450px">
-              <div slot="header" class="clearfix">
-                <span>{{ $t("cluster.detail.backup.local_recover") }}</span>
+        <div class="backup-cards-grid">
+          <el-card shadow="never" class="backup-card">
+            <div slot="header">{{ $t("cluster.detail.backup.backup_strategy") }}</div>
+            <el-form :model="strategyForm" ref="strategyForm" :rules="rules" label-width="136px" label-position="left">
+              <el-form-item :label="$t('cluster.detail.backup.backup_interval')" prop="cron">
+                <el-input-number style="width: 100%" :step="1" step-strictly :max="300" v-model.number="strategyForm.cron" clearable />
+                <div class="input-help">1 - 300</div>
+              </el-form-item>
+              <el-form-item :label="$t('cluster.detail.backup.retained_number')" prop="saveNum">
+                <el-input-number style="width: 100%" :step="1" step-strictly :max="300" v-model.number="strategyForm.saveNum" clearable />
+                <div class="input-help">1 - 300 {{ $t("cluster.detail.backup.backup_help") }}</div>
+              </el-form-item>
+              <el-form-item :label="$t('cluster.detail.backup.backup_account')" prop="backupAccountName">
+                <el-select style="width: 100%" size="small" allow-create filterable v-model="strategyForm.backupAccountName">
+                  <el-option v-for="b in backupAccounts" :key="b.name" :label="`${b.name} (${b.bucket})`" :value="b.name">
+                    {{ b.name }} ({{ b.bucket }})
+                  </el-option>
+                </el-select>
+                <div class="input-help">{{ $t("cluster.detail.backup.backup_account_help") }}</div>
+              </el-form-item>
+              <el-form-item :label="$t('cluster.detail.backup.status')" prop="status">
+                <el-select style="width: 100%" size="small" v-model="strategyForm.status">
+                  <el-option :label="$t('commons.button.enable')" value="ENABLE">{{ $t("commons.button.enable") }}</el-option>
+                  <el-option :label="$t('commons.button.disable')" value="DISABLE">{{ $t("commons.button.disable") }}</el-option>
+                </el-select>
+              </el-form-item>
+              <div class="backup-card__actions">
+                <el-button size="small" :disabled="strategyForm.id == '' || submitLoading" @click="backupNow('strategyForm')">
+                  {{ $t("cluster.detail.backup.backup_now") }}
+                </el-button>
+                <el-button size="small" type="primary" :disabled="submitLoading" :loading="submitLoading" @click="onSubmit('strategyForm')" v-preventReClick>
+                  {{ $t("commons.button.submit") }}
+                </el-button>
               </div>
-              <el-form>
-                <el-form-item>
-                  <el-row type="flex" justify="center">
-                    <el-upload :on-change="onUploadChange" action="" :auto-upload="false" class="upload-demo" drag>
-                      <i class="el-icon-upload"></i>
-                      <div class="el-upload__text">{{ $t("commons.form.file_upload_help") }}</div>
-                      <div class="el-upload__tip" slot="tip">{{ $t("cluster.detail.backup.local_recover_tips") }}</div>
-                    </el-upload>
-                  </el-row>
-                </el-form-item>
-                <el-form-item>
-                  <el-row type="flex" justify="center">
-                    <el-button type="primary" :disabled="submitLoading" @click="onUploadFile()">
-                      {{ $t("commons.button.submit") }}
-                    </el-button>
-                  </el-row>
-                </el-form-item>
-              </el-form>
-            </el-card>
-          </el-col>
-        </el-row>
-        <br>
-        <complex-table :header="$t('cluster.detail.backup.backup_list')" :data="data" @search="search" :pagination-config="paginationConfig" :selects.sync="selects">
-          <template #header>
-            <el-button-group>
-              <el-button size="small" :disabled="selects.length!==1" @click="restoreByFiles(selects[0])">
-                {{ $t("cluster.detail.backup.recover") }}
-              </el-button>
-              <el-button size="small" @click="deleteBackupFile()" :disabled="selects.length===0">
-                {{ $t("commons.button.delete") }}
-              </el-button>
-            </el-button-group>
-          </template>
-          <el-table-column type="selection" fix></el-table-column>
-          <el-table-column sortable :label="$t('commons.table.name')" min-width="100" prop="name" fix />
-          <el-table-column :label="$t('cluster.detail.backup.backup_location')" min-width="100" prop="folder" fix />
-          <el-table-column sortable prop="createdAt" :label="$t('cluster.detail.log.time')">
-            <template v-slot:default="{row}">
-              {{ row.createdAt | datetimeFormat }}
+            </el-form>
+          </el-card>
+
+          <el-card shadow="never" class="backup-card">
+            <div slot="header">{{ $t("cluster.detail.backup.local_recover") }}</div>
+            <div class="local-recover-body">
+              <el-upload :on-change="onUploadChange" action="" :auto-upload="false" class="backup-upload" drag>
+                <i class="el-icon-upload"></i>
+                <div class="el-upload__text">{{ $t("commons.form.file_upload_help") }}</div>
+                <div class="el-upload__tip" slot="tip">{{ $t("cluster.detail.backup.local_recover_tips") }}</div>
+              </el-upload>
+              <div class="backup-card__actions">
+                <el-button size="small" type="primary" :disabled="submitLoading" :loading="submitLoading" @click="onUploadFile()">
+                  {{ $t("commons.button.submit") }}
+                </el-button>
+              </div>
+            </div>
+          </el-card>
+        </div>
+
+        <div class="backup-list-section">
+          <div class="ko-section-heading">{{ $t('cluster.detail.backup.backup_list') }}</div>
+          <complex-table :data="data" @search="search" :pagination-config="paginationConfig" :selects.sync="selects">
+            <template #header>
+              <div class="ko-toolbar-actions">
+                <el-button size="small" type="primary" plain icon="el-icon-refresh-left" :disabled="selects.length !== 1" @click="restoreByFiles(selects[0])">
+                  {{ $t("cluster.detail.backup.recover") }}
+                </el-button>
+                <el-button size="small" type="danger" plain icon="el-icon-delete" @click="deleteBackupFile()" :disabled="selects.length === 0">
+                  {{ $t("commons.button.delete") }}
+                </el-button>
+              </div>
             </template>
-          </el-table-column>
-          <fu-table-operations fixed="right" :buttons="buttons" :label="$t('commons.table.action')" fix />
-        </complex-table>
+            <el-table-column type="selection" width="44" fix></el-table-column>
+            <el-table-column sortable :label="$t('commons.table.name')" min-width="180" show-overflow-tooltip prop="name" fix />
+            <el-table-column :label="$t('cluster.detail.backup.backup_location')" min-width="160" show-overflow-tooltip prop="folder" fix>
+              <template v-slot:default="{row}">
+                <span class="ko-mono">{{ row.folder }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column sortable prop="createdAt" :label="$t('cluster.detail.log.time')" width="160">
+              <template v-slot:default="{row}">
+                <span class="ko-time-cell">{{ row.createdAt | datetimeFormat }}</span>
+              </template>
+            </el-table-column>
+            <fu-table-operations fixed="right" :buttons="buttons" :label="$t('commons.table.action')" width="110" fix />
+          </complex-table>
+        </div>
       </el-tab-pane>
 
       <el-tab-pane label="Velero" :name="'Velero ' + $t('cluster.detail.backup.backup_log')">
-        <el-row type="flex">
-          <el-col :span="12">
-            <el-card style="height: 400px">
-              <div slot="header" class="clearfix">
-                <span>{{ $t("cluster.detail.backup.velero_config") }}</span>
-              </div>
-              <el-col :span="20">
-                <velero-config></velero-config>
-              </el-col>
-            </el-card>
-          </el-col>
-        </el-row>
+        <el-card shadow="never" class="velero-config-card">
+          <div slot="header">{{ $t("cluster.detail.backup.velero_config") }}</div>
+          <velero-config></velero-config>
+        </el-card>
 
-        <el-row>
+        <div class="velero-backup-section">
           <velero-backup></velero-backup>
-        </el-row>
+        </div>
       </el-tab-pane>
     </el-tabs>
   </div>
@@ -138,6 +119,7 @@ export default {
       clusterName: "",
       activeName: this.$t("cluster.detail.backup.backup_recover"),
       data: [],
+      logs: [],
       strategyForm: {
         id: "",
         cron: 1,
@@ -355,5 +337,76 @@ export default {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+.backup-tabs {
+  margin-bottom: 20px;
+}
+
+.backup-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+
+  @media (max-width: 1024px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.backup-card {
+  display: flex;
+  flex-direction: column;
+
+  ::v-deep .el-card__body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.local-recover-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.backup-upload {
+  width: 100%;
+  text-align: center;
+
+  ::v-deep .el-upload {
+    width: 100%;
+  }
+
+  ::v-deep .el-upload-dragger {
+    width: 100%;
+    height: auto;
+    padding: 28px 16px;
+  }
+}
+
+.backup-card__actions {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ko-border);
+}
+
+.backup-list-section {
+  margin-top: 20px;
+}
+
+.velero-config-card {
+  max-width: 680px;
+}
+
+.velero-backup-section {
+  margin-top: 20px;
+}
 </style>

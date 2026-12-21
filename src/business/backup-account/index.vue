@@ -1,62 +1,65 @@
 <template>
   <layout-content :header="$t('backup_account.name')">
-    <complex-table :data="data" v-loading="loading" :search-config="searchConfig" :selects.sync="selects"
-                   :pagination-config="paginationConfig" @search="search">
-      <template #toolbar>
-        <el-button-group>
-          <el-button size="small" @click="create()" v-permission="['ADMIN']">{{ $t("commons.button.create") }}
+    <complex-table
+      :data="data"
+      v-loading="loading"
+      :search-config="searchConfig"
+      :selects.sync="selects"
+      :pagination-config="paginationConfig"
+      @search="search"
+    >
+      <template #header>
+        <div class="ko-toolbar-actions">
+          <el-button size="small" type="primary" icon="el-icon-plus" @click="create()" v-permission="['ADMIN']">
+            {{ $t("commons.button.create") }}
           </el-button>
-          <el-button size="small" @click="onGrant()">
+          <el-button size="small" icon="el-icon-key" @click="onGrant()">
             {{ $t("commons.button.authorize") }}
           </el-button>
-          <el-button size="small" @click="del()" v-permission="['ADMIN']" :disabled="selects.length===0">
+          <el-button size="small" type="danger" plain icon="el-icon-delete" @click="del()" v-permission="['ADMIN']" :disabled="selects.length === 0">
             {{ $t("commons.button.delete") }}
           </el-button>
-        </el-button-group>
+        </div>
       </template>
-      <el-table-column type="selection" fix></el-table-column>
-      <el-table-column sortable :label="$t('commons.table.name')" show-overflow-tooltip fix prop="name"/>
-      <el-table-column sortable :label="$t('project.project')" show-overflow-tooltip v-if="isAdmin" prop="projects"/>
-      <el-table-column sortable :label="$t('cluster.cluster')" show-overflow-tooltip v-if="isAdmin" prop="clusters"/>
-      <el-table-column sortable :label="$t('backup_account.table.bucket')" show-overflow-tooltip prop="bucket"/>
-      <el-table-column sortable :label="$t('commons.table.type')"  prop="credentialVars.type">
+      <el-table-column type="selection" width="44" fix></el-table-column>
+      <el-table-column sortable :label="$t('commons.table.name')" min-width="130" show-overflow-tooltip fix prop="name" />
+      <el-table-column sortable :label="$t('project.project')" min-width="120" show-overflow-tooltip v-if="isAdmin" prop="projects" />
+      <el-table-column sortable :label="$t('cluster.cluster')" min-width="120" show-overflow-tooltip v-if="isAdmin" prop="clusters" />
+      <el-table-column sortable :label="$t('backup_account.table.bucket')" min-width="130" show-overflow-tooltip prop="bucket">
         <template v-slot:default="{row}">
-          <svg v-if="row.type === 'OSS'" class="icon" aria-hidden="true">
-            <use xlink:href="#iconoss"></use>
-          </svg>
-          <svg v-if="row.type === 'AZURE'" class="icon" aria-hidden="true">
-            <use xlink:href="#iconAzure"></use>
-          </svg>
-          <svg v-if="row.type === 'SFTP'" class="icon" aria-hidden="true">
-            <use xlink:href="#iconSFTP"></use>
-          </svg>
-          <svg v-if="row.type === 'S3'" class="icon" aria-hidden="true">
-            <use xlink:href="#icons3"></use>
-          </svg>
-          <svg v-if="row.type === 'MINIO'" class="icon" aria-hidden="true">
-            <use xlink:href="#iconminio"></use>
-          </svg>
-          &nbsp;&nbsp;&nbsp;&nbsp;<span>{{ row.type }}</span>
+          <span class="ko-mono">{{ row.bucket }}</span>
         </template>
       </el-table-column>
-      <el-table-column sortable :label="$t('commons.table.status')"  prop="status">
+      <el-table-column sortable :label="$t('commons.table.type')" width="110" prop="credentialVars.type">
         <template v-slot:default="{row}">
-          <div v-if="row.status === 'VALID'">
-            <span class="iconfont iconduihao" style="color: #32B350"></span>
-            {{ $t("commons.status.normal") }}
-          </div>
-          <div v-else>
-            <span class="iconfont iconerror" style="color: #FA4147"></span>
-            {{ $t("commons.status.failure") }}
-          </div>
+          <span class="ko-type-badge">
+            <svg v-if="row.type === 'OSS'" class="icon" aria-hidden="true"><use xlink:href="#iconoss"></use></svg>
+            <svg v-if="row.type === 'AZURE'" class="icon" aria-hidden="true"><use xlink:href="#iconAzure"></use></svg>
+            <svg v-if="row.type === 'SFTP'" class="icon" aria-hidden="true"><use xlink:href="#iconSFTP"></use></svg>
+            <svg v-if="row.type === 'S3'" class="icon" aria-hidden="true"><use xlink:href="#icons3"></use></svg>
+            <svg v-if="row.type === 'MINIO'" class="icon" aria-hidden="true"><use xlink:href="#iconminio"></use></svg>
+            <span>{{ row.type }}</span>
+          </span>
         </template>
       </el-table-column>
-      <el-table-column sortable prop="createdAt" :label="$t('commons.table.create_time')">
+      <el-table-column sortable :label="$t('commons.table.status')" width="112" prop="status">
         <template v-slot:default="{row}">
-          {{ row.createdAt | datetimeFormat }}
+          <span v-if="row.status === 'VALID'" class="ko-status-pill is-success">
+            <span class="ko-status-dot" aria-hidden="true"></span>
+            <span>{{ $t("commons.status.normal") }}</span>
+          </span>
+          <span v-else class="ko-status-pill is-danger">
+            <span class="ko-status-dot" aria-hidden="true"></span>
+            <span>{{ $t("commons.status.failure") }}</span>
+          </span>
         </template>
       </el-table-column>
-      <fu-table-operations v-if="isAdmin" :buttons="buttons" :label="$t('commons.table.action')" fix/>
+      <el-table-column sortable prop="createdAt" :label="$t('commons.table.create_time')" width="154">
+        <template v-slot:default="{row}">
+          <span class="ko-time-cell">{{ row.createdAt | datetimeFormat }}</span>
+        </template>
+      </el-table-column>
+      <fu-table-operations v-if="isAdmin" :buttons="buttons" :label="$t('commons.table.action')" width="110" fix />
     </complex-table>
   </layout-content>
 </template>

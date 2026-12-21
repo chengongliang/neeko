@@ -1,42 +1,43 @@
 <template>
-  <el-card class="box-card" style="width: 50%;background: #FFFFFF" v-loading="loading" >
-    <div slot="header" class="clearfix" >
-      <span >{{$t('setting.table.license.title')}}</span>
+  <div class="ko-form-panel license-panel" v-loading="loading">
+    <div class="ko-section-heading">
+      <span>{{$t('setting.table.license.title')}}</span>
+      <span v-if="form.status === 'valid'" class="ko-status-pill is-success">
+        <span class="ko-status-dot" aria-hidden="true"></span>
+        <span>{{ form.license.edition || form.status }}</span>
+      </span>
+      <span v-else class="ko-status-pill is-neutral">
+        <span class="ko-status-dot" aria-hidden="true"></span>
+        <span>{{$t('setting.table.license.communityEdition')}}</span>
+      </span>
     </div>
-    <el-row :gutter="20">
-      <el-col :span="18">
-        <DetailCard :title="cardTitle" :items="detailItems" />
-      </el-col>
-    </el-row>
-    <el-button type="primary" style="float: right;margin: 0 10px 8px " @click="dialogVisible = true">{{ $t('commons.button.import')}}</el-button>
+
+    <DetailCard :title="cardTitle" :items="detailItems" />
+
+    <div class="ko-form-footer">
+      <el-button size="small" type="primary" icon="el-icon-upload2" @click="dialogVisible = true">{{ $t('commons.button.import') }}</el-button>
+    </div>
+
     <el-dialog
       :title="$t('setting.table.license.title')"
       :visible.sync="dialogVisible"
-      @cancel="dialogLicenseImport = false"
-      width="30%"
-      @confirm="importLicense">
-      <el-button type="text" @click="applyLicensee()">{{ $t('setting.apply_licensee') }}</el-button>
-      <el-form>
-        <el-form-item>
-          <el-row type="flex" justify="center">
-            <el-upload :on-change="onUploadChange" action="" :auto-upload="false" class="upload-demo" drag>
-              <i class="el-icon-upload"></i>
-              <div class="el-upload__text">{{$t('commons.form.file_upload_help')}}</div>
-              <div class="el-upload__tip" slot="tip">
-                <svg class="icon" aria-hidden="true"  >
-                  <use  xlink:href="#icontishi11"></use>
-                </svg>
-                {{$t('cluster.detail.backup.local_recover_tips')}}</div>
-            </el-upload>
-          </el-row>
-        </el-form-item>
-      </el-form>
+      width="480px"
+      append-to-body
+    >
+      <div class="license-apply-row">
+        <el-button type="text" icon="el-icon-link" @click="applyLicensee()">{{ $t('setting.apply_licensee') }}</el-button>
+      </div>
+      <el-upload :on-change="onUploadChange" action="" :auto-upload="false" class="license-upload" drag>
+        <i class="el-icon-upload"></i>
+        <div class="el-upload__text">{{$t('commons.form.file_upload_help')}}</div>
+        <div class="el-upload__tip" slot="tip">{{$t('cluster.detail.backup.local_recover_tips')}}</div>
+      </el-upload>
       <div slot="footer" class="dialog-footer">
         <el-button @click="dialogVisible = false">{{ $t('commons.button.cancel') }}</el-button>
         <el-button type="primary" @click="importLicense()">{{ $t('commons.button.import') }}</el-button>
       </div>
     </el-dialog>
-  </el-card>
+  </div>
 </template>
 
 <script>
@@ -139,5 +140,19 @@ export default {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+.license-panel {
+  max-width: 620px;
+}
+
+.license-apply-row {
+  margin-bottom: 10px;
+}
+
+.license-upload {
+  ::v-deep .el-upload,
+  ::v-deep .el-upload-dragger {
+    width: 100%;
+  }
+}
 </style>

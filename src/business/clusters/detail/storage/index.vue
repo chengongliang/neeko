@@ -1,110 +1,124 @@
 <template>
   <div v-loading="loading">
-    <el-alert v-if="source === 'external'" :title="$t('cluster.detail.storage.operator_help')" type="info" />
-    <div style="margin-top: 20px">
-      <el-tabs v-model="activeName" tab-position="left" @tab-click="handleClick()" style="margin-bottom: 30px;">
-        <el-tab-pane :label="$t('cluster.detail.storage.storage_class')" name="storage_class">
-          <el-card v-if="!classOnCreate">
-            <template>
-              <el-button-group>
-                <el-button size="small" @click="classOnCreate = true">{{$t('commons.button.create')}}</el-button>
-                <el-button size="small" :disabled="classSelection.length < 1" @click="onBatchDelete('class')">{{$t('commons.button.delete')}}</el-button>
-              </el-button-group>
+    <el-alert v-if="source === 'external'" :title="$t('cluster.detail.storage.operator_help')" type="info" show-icon :closable="false" class="storage-alert" />
+    <el-tabs v-model="activeName" tab-position="left" @tab-click="handleClick()" class="storage-tabs">
+      <el-tab-pane :label="$t('cluster.detail.storage.storage_class')" name="storage_class">
+        <complex-table v-if="!classOnCreate" :selects.sync="classSelection" :data="storageClassDatas">
+          <template #header>
+            <div class="ko-toolbar-actions">
+              <el-button size="small" type="primary" icon="el-icon-plus" @click="classOnCreate = true">{{$t('commons.button.create')}}</el-button>
+              <el-button size="small" type="danger" plain icon="el-icon-delete" :disabled="classSelection.length < 1" @click="onBatchDelete('class')">{{$t('commons.button.delete')}}</el-button>
+            </div>
+          </template>
+          <el-table-column type="selection" width="44" fix></el-table-column>
+          <el-table-column sortable :label="$t('commons.table.name')" min-width="130" show-overflow-tooltip prop="metadata.name" fix />
+          <el-table-column sortable :label="$t('cluster.detail.storage.provisioner_short')" min-width="150" show-overflow-tooltip prop="provisioner" fix>
+            <template v-slot:default="{row}">
+              <span class="ko-mono">{{ row.provisioner }}</span>
             </template>
-            <complex-table style="margin-top: 20px" :selects.sync="classSelection" :data="storageClassDatas">
-              <el-table-column type="selection" fix></el-table-column>
-              <el-table-column sortable :label="$t('commons.table.name')" min-width="100" prop="metadata.name" fix />
-              <el-table-column sortable :label="$t('cluster.detail.storage.provisioner_short')" min-width="100" prop="provisioner" fix />
-              <el-table-column sortable :label="$t('cluster.detail.storage.reclaim_policy')" min-width="100" prop="reclaimPolicy" fix />
-              <el-table-column sortable :label="$t('cluster.detail.storage.volume_binding_mode')" min-width="100" prop="volumeBindingMode" fix />
-              <el-table-column sortable :label="$t('commons.table.create_time')">
-                <template v-slot:default="{row}">
-                  {{ row.metadata.creationTimestamp | datetimeFormat }}
-                </template>
-              </el-table-column>
-              <fu-table-operations :buttons="buttons_class" :label="$t('commons.table.action')" fix />
-            </complex-table>
-          </el-card>
-          <class-create v-if="classOnCreate" @backTo="backTo" />
-        </el-tab-pane>
-        <el-tab-pane v-if="source !== 'external'" :label="$t('cluster.detail.storage.provisioner')" name="provisioner">
-          <el-card v-if="!provisionerOnCreate">
-            <template>
-              <el-button-group>
-                <el-button size="small" @click="provisionerCreate('create')">{{$t('commons.button.create')}}</el-button>
-                <el-tooltip :content="$t('cluster.detail.storage.provisioner_exist_help')" placement="top-start">
-                  <el-button size="small" @click="provisionerCreate('import')">{{$t('commons.button.import')}}</el-button>
-                </el-tooltip>
-                <el-button size="small" :disabled="isDeleteButtonDisable" @click="onSync()">{{$t('commons.button.sync')}}</el-button>
-                <el-button size="small" :disabled="isDeleteButtonDisable" @click="onBatchDelete('provisioner')">{{$t('commons.button.delete')}}</el-button>
-              </el-button-group>
+          </el-table-column>
+          <el-table-column sortable :label="$t('cluster.detail.storage.reclaim_policy')" width="120" prop="reclaimPolicy" fix>
+            <template v-slot:default="{row}">
+              <el-tag size="mini" type="info">{{ row.reclaimPolicy }}</el-tag>
             </template>
-            <complex-table style="margin-top: 20px" ref="provisionerData" :row-key="getRowKeys" :selects.sync="provisionerSelection" @selection-change="selectChange()" :data="provisionerDatas">
-              <el-table-column type="selection" :reserve-selection="true" fix></el-table-column>
-              <el-table-column sortable :label="$t('commons.table.name')" min-width="100" prop="name">
-                <template v-slot:default="{row}">
-                  <el-link v-if="detailShow(row)" style="font-size: 12px" type="info" @click="getDetailInfo(row)">{{ row.name }}</el-link>
-                  <span v-else>{{ row.name }}</span>
-                </template>
-              </el-table-column>
-              <el-table-column sortable :label="$t('commons.table.type')" min-width="100" prop="type" fix />
-              <el-table-column sortable :label="$t('commons.table.status')" min-width="100" prop="status" fix>
-                <template v-slot:default="{row}">
-                  <div v-if="row.status === 'Initializing'">
-                    <i class="el-icon-loading" />&nbsp; &nbsp; &nbsp;
-                    <el-link type="info" @click="openXterm(row)"> {{ $t("commons.status.initializing") }}</el-link>
-                  </div>
-                  <div v-if="row.status === 'Terminating'">
-                    <i class="el-icon-loading" />&nbsp; &nbsp; &nbsp;
-                    <el-link type="info" @click="openXterm(row)"> {{ $t("commons.status.terminating") }}</el-link>
-                  </div>
-                  <div v-if="row.status === 'Failed'">
-                    <span class="iconfont iconerror" style="color: #FA4147"></span> &nbsp; &nbsp; &nbsp;
-                    <el-link type="info" @click="getErrorInfo(row)">{{ $t("commons.status.failed") }}</el-link>
-                  </div>
-                  <div v-if="row.status == 'Running'">
-                    <span class="iconfont iconduihao" style="color: #32B350"></span>
-                    {{ $t("commons.status.running") }}
-                  </div>
-                  <div v-if="row.status == 'NotReady'">
-                    <span class="iconfont iconerror" style="color: #FA4147"></span> &nbsp; &nbsp; &nbsp;
-                    <el-link type="info" @click="openXterm(row)">{{ $t("commons.status.not_ready") }}</el-link>
-                  </div>
-                  <div v-if="row.status === 'Synchronizing'">
-                    <i class="el-icon-loading" />&nbsp; &nbsp; &nbsp;
-                    <span>{{ $t("commons.status.synchronizing") }}</span>
-                  </div>
-                  <div v-if="row.status === 'Creating'">
-                    <i class="el-icon-loading" />&nbsp; &nbsp; &nbsp;
-                    <span>{{ $t("commons.status.creating") }}</span>
-                  </div>
-                  <div v-if="row.status === 'Waiting'">
-                    <i class="el-icon-loading" />&nbsp; &nbsp; &nbsp;
-                    <span>{{ $t("commons.status.waiting") }}</span>
-                  </div>
-                </template>
-              </el-table-column>
-              <el-table-column sortable prop="createAt" :label="$t('commons.table.create_time')">
-                <template v-slot:default="{row}">
-                  {{ row.createdAt | datetimeFormat }}
-                </template>
-              </el-table-column>
-              <fu-table-operations :buttons="buttons_provisioner" :label="$t('commons.table.action')" fix />
-            </complex-table>
-          </el-card>
-          <provisioner-create @backTo="backTo" :operation="operation" v-if="provisionerOnCreate" />
-        </el-tab-pane>
-      </el-tabs>
-    </div>
+          </el-table-column>
+          <el-table-column sortable :label="$t('cluster.detail.storage.volume_binding_mode')" min-width="150" prop="volumeBindingMode" fix />
+          <el-table-column sortable :label="$t('commons.table.create_time')" width="154">
+            <template v-slot:default="{row}">
+              <span class="ko-time-cell">{{ row.metadata.creationTimestamp | datetimeFormat }}</span>
+            </template>
+          </el-table-column>
+          <fu-table-operations :buttons="buttons_class" :label="$t('commons.table.action')" width="84" fix />
+        </complex-table>
+        <class-create v-if="classOnCreate" @backTo="backTo" />
+      </el-tab-pane>
+      <el-tab-pane v-if="source !== 'external'" :label="$t('cluster.detail.storage.provisioner')" name="provisioner">
+        <complex-table v-if="!provisionerOnCreate" ref="provisionerData" :row-key="getRowKeys" :selects.sync="provisionerSelection" @selection-change="selectChange()" :data="provisionerDatas">
+          <template #header>
+            <div class="ko-toolbar-actions">
+              <el-button size="small" type="primary" icon="el-icon-plus" @click="provisionerCreate('create')">{{$t('commons.button.create')}}</el-button>
+              <el-tooltip :content="$t('cluster.detail.storage.provisioner_exist_help')" placement="top-start">
+                <el-button size="small" icon="el-icon-download" @click="provisionerCreate('import')">{{$t('commons.button.import')}}</el-button>
+              </el-tooltip>
+              <el-button size="small" icon="el-icon-refresh" :disabled="isDeleteButtonDisable" @click="onSync()">{{$t('commons.button.sync')}}</el-button>
+              <el-button size="small" type="danger" plain icon="el-icon-delete" :disabled="isDeleteButtonDisable" @click="onBatchDelete('provisioner')">{{$t('commons.button.delete')}}</el-button>
+            </div>
+          </template>
+          <el-table-column type="selection" :reserve-selection="true" width="44" fix></el-table-column>
+          <el-table-column sortable :label="$t('commons.table.name')" min-width="140" show-overflow-tooltip prop="name">
+            <template v-slot:default="{row}">
+              <el-link v-if="detailShow(row)" type="info" @click="getDetailInfo(row)">{{ row.name }}</el-link>
+              <span v-else>{{ row.name }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column sortable :label="$t('commons.table.type')" width="130" prop="type" fix>
+            <template v-slot:default="{row}">
+              <el-tag size="mini" type="info">{{ row.type }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column sortable :label="$t('commons.table.status')" min-width="130" prop="status" fix>
+            <template v-slot:default="{row}">
+              <button v-if="row.status === 'Initializing'" type="button" class="ko-status-pill is-running is-clickable" @click="openXterm(row)">
+                <i class="el-icon-loading" aria-hidden="true"></i>
+                <span>{{ $t("commons.status.initializing") }}</span>
+                <i class="el-icon-arrow-right ko-status-action-icon" aria-hidden="true"></i>
+              </button>
+              <button v-else-if="row.status === 'Terminating'" type="button" class="ko-status-pill is-running is-clickable" @click="openXterm(row)">
+                <i class="el-icon-loading" aria-hidden="true"></i>
+                <span>{{ $t("commons.status.terminating") }}</span>
+                <i class="el-icon-arrow-right ko-status-action-icon" aria-hidden="true"></i>
+              </button>
+              <button v-else-if="row.status === 'Failed'" type="button" class="ko-status-pill is-danger is-clickable" @click="getErrorInfo(row)">
+                <span class="ko-status-dot" aria-hidden="true"></span>
+                <span>{{ $t("commons.status.failed") }}</span>
+                <i class="el-icon-arrow-right ko-status-action-icon" aria-hidden="true"></i>
+              </button>
+              <span v-else-if="row.status == 'Running'" class="ko-status-pill is-success">
+                <span class="ko-status-dot" aria-hidden="true"></span>
+                <span>{{ $t("commons.status.running") }}</span>
+              </span>
+              <button v-else-if="row.status == 'NotReady'" type="button" class="ko-status-pill is-danger is-clickable" @click="openXterm(row)">
+                <span class="ko-status-dot" aria-hidden="true"></span>
+                <span>{{ $t("commons.status.not_ready") }}</span>
+                <i class="el-icon-arrow-right ko-status-action-icon" aria-hidden="true"></i>
+              </button>
+              <span v-else-if="row.status === 'Synchronizing'" class="ko-status-pill is-running">
+                <i class="el-icon-loading" aria-hidden="true"></i>
+                <span>{{ $t("commons.status.synchronizing") }}</span>
+              </span>
+              <span v-else-if="row.status === 'Creating'" class="ko-status-pill is-running">
+                <i class="el-icon-loading" aria-hidden="true"></i>
+                <span>{{ $t("commons.status.creating") }}</span>
+              </span>
+              <span v-else-if="row.status === 'Waiting'" class="ko-status-pill is-neutral">
+                <i class="el-icon-loading" aria-hidden="true"></i>
+                <span>{{ $t("commons.status.waiting") }}</span>
+              </span>
+              <span v-else class="ko-status-pill is-neutral">{{ row.status }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column sortable prop="createAt" :label="$t('commons.table.create_time')" width="154">
+            <template v-slot:default="{row}">
+              <span class="ko-time-cell">{{ row.createdAt | datetimeFormat }}</span>
+            </template>
+          </el-table-column>
+          <fu-table-operations :buttons="buttons_provisioner" :label="$t('commons.table.action')" width="84" fix />
+        </complex-table>
+        <provisioner-create @backTo="backTo" :operation="operation" v-if="provisionerOnCreate" />
+      </el-tab-pane>
+    </el-tabs>
 
     <div v-if="dialogDetailVisible">
       <provisioner-detail :provioner="currentProvisioner" @changeVisble="changeVisble" :visible="dialogDetailVisible" />
     </div>
 
-    <el-dialog :title="$t('commons.button.sync')" width="30%" :visible.sync="dialogSyncVisible">
-      <span>{{$t('cluster.detail.storage.ensure_provisioner_sync')}}</span>
-      <ul style="margin-left: 5%;" :key="pro.name" v-for="pro of provisionerSelection">
-        <li>{{pro.name}} ({{pro.type}})</li>
+    <el-dialog :title="$t('commons.button.sync')" width="460px" :visible.sync="dialogSyncVisible" append-to-body>
+      <p class="sync-desc">{{$t('cluster.detail.storage.ensure_provisioner_sync')}}</p>
+      <ul class="sync-list">
+        <li :key="pro.name" v-for="pro of provisionerSelection">
+          <span class="ko-mono">{{pro.name}}</span>
+          <el-tag size="mini" type="info">{{pro.type}}</el-tag>
+        </li>
       </ul>
       <div slot="footer" class="dialog-footer">
         <el-button @click="dialogSyncVisible = false">{{$t('commons.button.cancel')}}</el-button>
@@ -112,10 +126,10 @@
       </div>
     </el-dialog>
 
-    <el-dialog :title="$t('cluster.detail.tool.err_title')" width="50%" :visible.sync="dialogErrorVisible">
-      <div style="margin: 0 50px"><span style="line-height: 30px">{{ errMsg | errorFormat }}</span></div>
+    <el-dialog :title="$t('cluster.detail.tool.err_title')" width="620px" :visible.sync="dialogErrorVisible" append-to-body>
+      <pre class="ko-log-block">{{ errMsg | errorFormat }}</pre>
       <div slot="footer" class="dialog-footer">
-        <el-button @click="dialogErrorVisible = false">{{$t('commons.button.cancel')}}</el-button>
+        <el-button @click="dialogErrorVisible = false">{{$t('commons.button.close')}}</el-button>
       </div>
     </el-dialog>
   </div>
@@ -405,5 +419,33 @@ export default {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+.storage-alert {
+  margin-bottom: 16px;
+}
+
+.storage-tabs {
+  margin-bottom: 20px;
+}
+
+.sync-desc {
+  margin: 0 0 12px;
+  color: var(--ko-ink-2);
+}
+
+.sync-list {
+  margin: 0;
+  padding: 10px 14px;
+  list-style: none;
+  background-color: var(--ko-surface-subtle);
+  border: 1px solid var(--ko-border);
+  border-radius: var(--ko-radius-md);
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 0;
+  }
+}
 </style>

@@ -1,91 +1,92 @@
 <template>
   <div v-loading="loading">
-    <el-form :inline="true">
-      <el-form-item :label="$t('cluster.detail.log.monitor_node')">
-        <el-select size="small" @change="changeNode" filterable v-model="searchruleForm.nodeName">
-          <el-option :label="$t('cluster.detail.monitor.all_node')" value="all"></el-option>
-          <el-option v-for="node in nodes" :key="node" :label="node" :value="node"></el-option>
-        </el-select>
-      </el-form-item>
-      <el-form-item :label="$t('commons.search.time')">
-        <el-date-picker @change="search()" v-model="timeRange" type="datetimerange" :range-separator="$t('commons.search.time_range')" :start-placeholder="$t('commons.search.time_start')" :end-placeholder="$t('commons.search.time_end')" :picker-options="pickerOptions" align="right">
-        </el-date-picker>
-      </el-form-item>
-      <el-form-item :label="$t('cluster.detail.monitor.step')">
-        <el-select size="small" @change="search()" filterable v-model="searchruleForm.step">
-          <el-option v-for="(step, index) in stepOptions" :key="index" :label="step.label" :value="step.value"></el-option>
-        </el-select>
-      </el-form-item>
-      <el-tooltip :content="$t('commons.button.refresh')" placement="top" effect="light">
-        <el-button :disabled="hasPrometheus === 'false'" icon="el-icon-refresh" @click="search"></el-button>
-      </el-tooltip>
-      <el-tooltip v-if="keepPoll" :content="$t('commons.button.watch')" placement="top" effect="light">
-        <el-button :disabled="hasPrometheus === 'false'" icon="el-icon-video-play" @click="keepPoll === true"></el-button>
-      </el-tooltip>
-      <el-tooltip v-else :content="$t('commons.button.pause')" placement="top" effect="light">
-        <el-button :disabled="hasPrometheus === 'false'" icon="el-icon-video-pause" @click="keepPoll === false"></el-button>
-      </el-tooltip>
-    </el-form>
-    <el-alert v-if="hasPrometheus === 'false'">
-      <el-button type="text" icon="el-icon-setting" @click="toTools">{{ $t("cluster.detail.monitor.monitor_help") }}</el-button>
-    </el-alert>
-    <div v-if="hasPrometheus === 'true'">
-      <el-row>
-        <el-col :span="12">
-          <el-card style="overflow: inherit">
-            <span v-if="cpuErr !== ''">{{cpuErr}}</span>
-            <div v-else id="cpuChart" style="width: 100%;height: 250%;margin-top: 40px;"></div>
-          </el-card>
-        </el-col>
-        <el-col :span="12">
-          <el-card style="overflow: inherit">
-            <span v-if="memoryErr !== ''">{{memoryErr}}</span>
-            <div v-else id="memoryChart" style="width: 100%;height: 250%;margin-top: 40px;"></div>
-          </el-card>
-        </el-col>
-      </el-row>
-      <el-row>
-        <el-col :span="12">
-          <el-card style="overflow: inherit">
-            <span v-if="loadErr !== ''">{{loadErr}}</span>
-            <div v-else id="loadChart" style="width: 100%;height: 250%;margin-top: 40px;"></div>
-          </el-card>
-        </el-col>
-        <el-col :span="12">
-          <el-card style="overflow: inherit">
-            <span v-if="diskErr !== ''">{{diskErr}}</span>
-            <div v-else id="diskChart" style="width: 100%;height: 250%;margin-top: 40px;"></div>
-          </el-card>
-        </el-col>
-      </el-row>
-      <el-row>
-        <el-col :span="12">
-          <el-card style="overflow: inherit">
-            <span v-if="inodeErr !== ''">{{inodeErr}}</span>
-            <div v-else id="inodeChart" style="width: 100%;height: 250%;margin-top: 40px;"></div>
-          </el-card>
-        </el-col>
-        <el-col :span="12">
-          <el-card style="overflow: inherit">
-            <span v-if="diskRWErr !== ''">{{diskRWErr}}</span>
-            <div v-else id="diskRwChart" style="width: 100%;height: 250%;margin-top: 40px;"></div>
-          </el-card>
-        </el-col>
-      </el-row>
-      <el-row>
-        <el-col :span="12">
-          <el-card style="overflow: inherit">
-            <span v-if="iopsErr !== ''">{{iopsErr}}</span>
-            <div v-else id="diskIopsChart" style="width: 100%;height: 250%;margin-top: 40px;"></div>
-          </el-card>
-        </el-col>
-        <el-col :span="12">
-          <el-card style="overflow: inherit">
-            <span v-if="netErr !== ''">{{netErr}}</span>
-            <div v-else id="netChart" style="width: 100%;height: 250%;margin-top: 40px;"></div>
-          </el-card>
-        </el-col>
-      </el-row>
+    <div class="monitor-toolbar">
+      <el-form :inline="true" size="small" class="monitor-filter-form">
+        <el-form-item :label="$t('cluster.detail.log.monitor_node')">
+          <el-select size="small" @change="changeNode" filterable v-model="searchruleForm.nodeName" style="width: 132px">
+            <el-option :label="$t('cluster.detail.monitor.all_node')" value="all"></el-option>
+            <el-option v-for="node in nodes" :key="node" :label="node" :value="node"></el-option>
+          </el-select>
+        </el-form-item>
+        <el-form-item :label="$t('commons.search.time')">
+          <el-date-picker
+            size="small"
+            style="width: 332px"
+            @change="search()"
+            v-model="timeRange"
+            type="datetimerange"
+            :range-separator="$t('commons.search.time_range')"
+            :start-placeholder="$t('commons.search.time_start')"
+            :end-placeholder="$t('commons.search.time_end')"
+            :picker-options="pickerOptions"
+            align="right"
+          ></el-date-picker>
+        </el-form-item>
+        <el-form-item :label="$t('cluster.detail.monitor.step')">
+          <el-select size="small" @change="search()" filterable v-model="searchruleForm.step" style="width: 100px">
+            <el-option v-for="(step, index) in stepOptions" :key="index" :label="step.label" :value="step.value"></el-option>
+          </el-select>
+        </el-form-item>
+        <el-form-item class="monitor-toolbar__btns">
+          <el-tooltip :content="$t('commons.button.refresh')" placement="top" effect="light">
+            <el-button size="small" :disabled="hasPrometheus === 'false'" icon="el-icon-refresh" @click="search" :aria-label="$t('commons.button.refresh')"></el-button>
+          </el-tooltip>
+          <el-tooltip :content="keepPoll ? $t('commons.button.pause') : $t('commons.button.watch')" placement="top" effect="light">
+            <el-button
+              size="small"
+              :type="keepPoll ? 'primary' : 'default'"
+              plain
+              :disabled="hasPrometheus === 'false'"
+              :icon="keepPoll ? 'el-icon-video-pause' : 'el-icon-video-play'"
+              @click="togglePoll"
+              :aria-label="keepPoll ? $t('commons.button.pause') : $t('commons.button.watch')"
+            ></el-button>
+          </el-tooltip>
+        </el-form-item>
+      </el-form>
+    </div>
+
+    <div v-if="hasPrometheus === 'false'" class="ko-empty-guide">
+      <div class="ko-empty-guide__icon">
+        <i class="el-icon-data-line" aria-hidden="true"></i>
+      </div>
+      <div class="ko-empty-guide__text">{{ $t("cluster.detail.monitor.monitor_help") }}</div>
+      <el-button size="small" type="primary" icon="el-icon-setting" @click="toTools">{{ $t("cluster.detail.tag.tool") }}</el-button>
+    </div>
+
+    <div v-if="hasPrometheus === 'true'" class="monitor-grid">
+      <el-card shadow="never" class="monitor-chart-card">
+        <div v-if="cpuErr !== ''" class="chart-err">{{ cpuErr }}</div>
+        <div v-else id="cpuChart" class="monitor-chart-canvas"></div>
+      </el-card>
+      <el-card shadow="never" class="monitor-chart-card">
+        <div v-if="memoryErr !== ''" class="chart-err">{{ memoryErr }}</div>
+        <div v-else id="memoryChart" class="monitor-chart-canvas"></div>
+      </el-card>
+      <el-card shadow="never" class="monitor-chart-card">
+        <div v-if="loadErr !== ''" class="chart-err">{{ loadErr }}</div>
+        <div v-else id="loadChart" class="monitor-chart-canvas"></div>
+      </el-card>
+      <el-card shadow="never" class="monitor-chart-card">
+        <div v-if="diskErr !== ''" class="chart-err">{{ diskErr }}</div>
+        <div v-else id="diskChart" class="monitor-chart-canvas"></div>
+      </el-card>
+      <el-card shadow="never" class="monitor-chart-card">
+        <div v-if="inodeErr !== ''" class="chart-err">{{ inodeErr }}</div>
+        <div v-else id="inodeChart" class="monitor-chart-canvas"></div>
+      </el-card>
+      <el-card shadow="never" class="monitor-chart-card">
+        <div v-if="diskRWErr !== ''" class="chart-err">{{ diskRWErr }}</div>
+        <div v-else id="diskRwChart" class="monitor-chart-canvas"></div>
+      </el-card>
+      <el-card shadow="never" class="monitor-chart-card">
+        <div v-if="iopsErr !== ''" class="chart-err">{{ iopsErr }}</div>
+        <div v-else id="diskIopsChart" class="monitor-chart-canvas"></div>
+      </el-card>
+      <el-card shadow="never" class="monitor-chart-card">
+        <div v-if="netErr !== ''" class="chart-err">{{ netErr }}</div>
+        <div v-else id="netChart" class="monitor-chart-canvas"></div>
+      </el-card>
     </div>
   </div>
 </template>
@@ -123,6 +124,8 @@ export default {
       netErr: "",
       diskRWErr: "",
       keepPoll: true,
+      chartInstances: {},
+      timer: null,
       stepOptions: [
         { label: "1 " + this.$t("cluster.detail.monitor.minute"), value: 1 },
         { label: "2 " + this.$t("cluster.detail.monitor.minutes"), value: 2 },
@@ -134,7 +137,7 @@ export default {
         { label: "2 " + this.$t("cluster.detail.monitor.hours"), value: 120 },
         { label: "5 " + this.$t("cluster.detail.monitor.hours"), value: 300 },
       ],
-      color: ["#f75e4f", "#2d8771", "#6c357a"],
+      color: ["#2563EB", "#16A34A", "#D97706"],
       pickerOptions: {
         shortcuts: [
           {
@@ -452,13 +455,32 @@ export default {
       }
     },
 
+    togglePoll() {
+      this.keepPoll = !this.keepPoll
+    },
+    handleResize() {
+      Object.values(this.chartInstances).forEach((inst) => {
+        if (inst) inst.resize()
+      })
+    },
     initCharts(chartName, legendDatas, xDatas, yDatas, yTitle, formatStr) {
-      const lineChart = echarts.init(document.getElementById(chartName))
+      const el = document.getElementById(chartName)
+      if (!el) return
+      if (!this.chartInstances[chartName]) {
+        this.chartInstances[chartName] = echarts.init(el)
+      }
+      const lineChart = this.chartInstances[chartName]
       const option = {
         title: [
           {
-            left: "center",
+            left: 4,
+            top: 0,
             text: yTitle,
+            textStyle: {
+              fontSize: 14,
+              fontWeight: 600,
+              color: "#0F172A",
+            },
           },
         ],
         tooltip: {
@@ -476,22 +498,26 @@ export default {
         },
         legend: {
           data: legendDatas,
-          right: 10,
+          right: 8,
+          top: 0,
         },
         xAxis: [
           {
             type: "category",
             boundaryGap: false,
             data: xDatas,
+            axisLine: { lineStyle: { color: "#CBD5E1" } },
+            axisLabel: { color: "#64748B", fontSize: 11 },
           },
         ],
         yAxis: [
           {
             type: "value",
-            axisLabel: { formatter: "{value} " + formatStr },
+            axisLabel: { formatter: "{value} " + formatStr, color: "#64748B", fontSize: 11 },
+            splitLine: { lineStyle: { color: "#F1F5F9" } },
           },
         ],
-        grid: [{ bottom: "10%" }, { left: "10%" }, { top: "0" }],
+        grid: { left: 10, right: 24, top: 42, bottom: 14, containLabel: true },
         series: yDatas,
       }
       lineChart.setOption(option, true)
@@ -500,13 +526,15 @@ export default {
       return {
         name: name,
         type: "line",
+        smooth: true,
         showSymbol: false,
         data: datas,
         itemStyle: {
           color: color,
         },
         areaStyle: {
-          color: "#ebdee3",
+          color: color,
+          opacity: 0.1,
         },
       }
     },
@@ -515,7 +543,7 @@ export default {
         if (this.hasPrometheus === 'false') {
           return
         }
-        if(this.keepPoll) {
+        if (this.keepPoll) {
           this.search()
         }
       }, 10000)
@@ -524,6 +552,7 @@ export default {
   mounted() {
     this.clusterName = this.$route.params.name
     this.loadNodes()
+    window.addEventListener("resize", this.handleResize)
     listTool(this.clusterName).then((data) => {
       for (const tool of data) {
         if (tool.name === "prometheus" && tool.status === "Running") {
@@ -535,27 +564,79 @@ export default {
       if (this.hasPrometheus === 'true') {
         let now = new Date()
         this.timeRange = [new Date(now.setHours(now.getHours() - 2)), new Date()]
-        this.search()
-
-        window.onresize = () => {
-          echarts.init(document.getElementById("cpuChart")).resize()
-          echarts.init(document.getElementById("memoryChart")).resize()
-          echarts.init(document.getElementById("loadChart")).resize()
-          echarts.init(document.getElementById("diskChart")).resize()
-          echarts.init(document.getElementById("inodeChart")).resize()
-          echarts.init(document.getElementById("diskIopsChart")).resize()
-          echarts.init(document.getElementById("diskRwChart")).resize()
-          echarts.init(document.getElementById("netChart")).resize()
-        }
+        this.$nextTick(() => {
+          this.search()
+          this.polling()
+        })
       }
     })
   },
   destroyed() {
+    window.removeEventListener("resize", this.handleResize)
     clearInterval(this.timer)
     this.timer = null
+    Object.values(this.chartInstances).forEach((inst) => {
+      if (inst) inst.dispose()
+    })
+    this.chartInstances = {}
   },
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+.monitor-toolbar {
+  padding: 12px 16px 2px;
+  margin-bottom: 16px;
+  background-color: var(--ko-surface-subtle);
+  border: 1px solid var(--ko-border);
+  border-radius: var(--ko-radius-lg);
+}
+
+.monitor-filter-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+
+  ::v-deep .el-form-item {
+    margin-bottom: 10px;
+    margin-right: 14px;
+  }
+}
+
+.monitor-toolbar__btns {
+  margin-left: auto;
+  margin-right: 0 !important;
+}
+
+.monitor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+
+  @media (max-width: 1024px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.monitor-chart-card {
+  ::v-deep .el-card__body {
+    padding: 16px;
+  }
+}
+
+.monitor-chart-canvas {
+  width: 100%;
+  height: 256px;
+}
+
+.chart-err {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 256px;
+  color: var(--ko-danger);
+  font-size: 13px;
+  text-align: center;
+  padding: 16px;
+}
 </style>

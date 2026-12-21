@@ -1,15 +1,23 @@
 <template>
-  <layout-content>
-    <complex-table :header="$t('system_log.title')" 
-      :data="data" :search-config="searchConfig" 
-      :pagination-config="paginationConfig" 
-      @input="search" @search="search">
-      <el-table-column sortable :label="$t('commons.table.name')" min-width="100" prop="name" />
-      <el-table-column sortable :label="$t('system_log.operation')" min-width="100" prop="operation" />
-      <el-table-column sortable :label="$t('system_log.operation_info')" min-width="100" prop="operationInfo" :show-overflow-tooltip="true" />
-      <el-table-column sortable :label="$t('commons.table.create_time')" prop="createdAt">
+  <layout-content :header="$t('system_log.title')">
+    <complex-table
+      v-loading="loading"
+      :data="data"
+      :search-config="searchConfig"
+      :pagination-config="paginationConfig"
+      @input="search"
+      @search="search"
+    >
+      <el-table-column sortable :label="$t('commons.table.name')" width="140" prop="name" show-overflow-tooltip />
+      <el-table-column sortable :label="$t('system_log.operation')" min-width="180" prop="operation" show-overflow-tooltip>
         <template v-slot:default="{row}">
-          {{ row.createdAt | datetimeFormat }}
+          <el-tag size="mini" type="info">{{ row.operation }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column sortable :label="$t('system_log.operation_info')" min-width="240" prop="operationInfo" show-overflow-tooltip />
+      <el-table-column sortable :label="$t('commons.table.create_time')" prop="createdAt" width="160">
+        <template v-slot:default="{row}">
+          <span class="ko-time-cell">{{ row.createdAt | datetimeFormat }}</span>
         </template>
       </el-table-column>
     </complex-table>
@@ -26,6 +34,7 @@ export default {
   components: { ComplexTable, LayoutContent },
   data() {
     return {
+      loading: false,
       searchConfig: {
         quickPlaceholder: this.$t("system_log.query_placeholder"),
         components: [
@@ -45,21 +54,26 @@ export default {
   },
   methods: {
     search(condition) {
+      this.loading = true
       const { currentPage, pageSize } = this.paginationConfig
-      systemQuery(currentPage, pageSize, condition).then((response) => {
-        const currentLanguage = this.$store.getters.language || "zh-CN"
-        if (response.items != null) {
-          for (const item of response.items) {
-            if (currentLanguage == "en-US") {
-              item.operation = item.operation.split("|")[1]
-            } else {
-              item.operation = item.operation.split("|")[0]
+      systemQuery(currentPage, pageSize, condition)
+        .then((response) => {
+          const currentLanguage = this.$store.getters.language || "zh-CN"
+          if (response.items != null) {
+            for (const item of response.items) {
+              if (currentLanguage == "en-US") {
+                item.operation = item.operation.split("|")[1] || item.operation
+              } else {
+                item.operation = item.operation.split("|")[0]
+              }
             }
           }
-        }
-        this.data = response.items
-        this.paginationConfig.total = response.total
-      })
+          this.data = response.items || []
+          this.paginationConfig.total = response.total || 0
+        })
+        .finally(() => {
+          this.loading = false
+        })
     },
   },
   mounted() {

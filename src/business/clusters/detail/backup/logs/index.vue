@@ -6,44 +6,47 @@
           {{ $t("cluster.detail.backup." + row.type) }}
         </template>
       </el-table-column>
-      <el-table-column :label="$t('cluster.detail.security.start_time')" min-width="100" prop="startTime" fix>
+      <el-table-column :label="$t('cluster.detail.security.start_time')" width="160" prop="startTime" fix>
         <template v-slot:default="{row}">
-          {{ row.startTime | timeStampFormat }}
+          <span class="ko-time-cell">{{ row.startTime | timeStampFormat }}</span>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('cluster.detail.security.end_time')" min-width="100" prop="endTime" fix>
+      <el-table-column :label="$t('cluster.detail.security.end_time')" width="160" prop="endTime" fix>
         <template v-slot:default="{row}">
-          <span v-if="row.endTime === 0"> - </span>
-          <span v-else>{{ row.endTime | timeStampFormat }}</span>
+          <span v-if="row.endTime === 0" class="ko-time-cell">-</span>
+          <span v-else class="ko-time-cell">{{ row.endTime | timeStampFormat }}</span>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('commons.table.status')" min-width="100" prop="phase" fix>
+      <el-table-column :label="$t('commons.table.status')" width="144" prop="phase" fix>
         <template v-slot:default="{row}">
           <div v-if="row.phase === 'FAILED'">
-            <el-popover placement="left-start" :title="$t('cluster.detail.backup.detail')" width="200" trigger="click" :content="row.message">
-              <div slot="reference">
-                <span class="iconfont iconerror" style="color: #FA4147"></span> &nbsp; &nbsp; &nbsp;
-                <el-link type="info">{{ $t("commons.status.failed") }}</el-link>
-              </div>
+            <el-popover placement="left-start" :title="$t('cluster.detail.backup.detail')" width="320" trigger="click" :content="row.message">
+              <button slot="reference" type="button" class="ko-status-pill is-danger is-clickable">
+                <span class="ko-status-dot" aria-hidden="true"></span>
+                <span>{{ $t("commons.status.failed") }}</span>
+                <i class="el-icon-arrow-right ko-status-action-icon" aria-hidden="true"></i>
+              </button>
             </el-popover>
           </div>
-          <div v-if="row.phase === 'WAITING'">
-            <i class="el-icon-loading" />&nbsp; &nbsp; &nbsp;
+          <span v-else-if="row.phase === 'WAITING'" class="ko-status-pill is-neutral">
+            <i class="el-icon-loading" aria-hidden="true"></i>
             <span>{{ $t("commons.status.waiting") }}</span>
-          </div>
-          <div v-if="row.phase === 'Running'">
-            <i class="el-icon-loading" />&nbsp; &nbsp; &nbsp;
-            <el-link type="info" @click="openXterm(row)"> {{ $t("commons.status.running") }}</el-link>
-          </div>
-          <div v-if="row.phase ==='SUCCESS'">
-            <span class="iconfont iconduihao" style="color: #32B350"></span>
-            {{ $t("commons.status.success") }}
-          </div>
+          </span>
+          <button v-else-if="row.phase === 'Running'" type="button" class="ko-status-pill is-running is-clickable" @click="openXterm(row)">
+            <i class="el-icon-loading" aria-hidden="true"></i>
+            <span>{{ $t("commons.status.running") }}</span>
+            <i class="el-icon-arrow-right ko-status-action-icon" aria-hidden="true"></i>
+          </button>
+          <span v-else-if="row.phase === 'SUCCESS'" class="ko-status-pill is-success">
+            <span class="ko-status-dot" aria-hidden="true"></span>
+            <span>{{ $t("commons.status.success") }}</span>
+          </span>
+          <span v-else class="ko-status-pill is-neutral">{{ row.phase }}</span>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('cluster.detail.log.time')">
+      <el-table-column :label="$t('cluster.detail.log.time')" width="160">
         <template v-slot:default="{row}">
-          {{ row.createdAt | datetimeFormat }}
+          <span class="ko-time-cell">{{ row.createdAt | datetimeFormat }}</span>
         </template>
       </el-table-column>
     </complex-table>

@@ -52,7 +52,7 @@
       </template>
 
       <el-table-column type="selection" :reserve-selection="true" width="44" fix></el-table-column>
-      <el-table-column sortable :label="$t('commons.table.name')" min-width="115" prop="name" show-overflow-tooltip fix>
+      <el-table-column sortable :label="$t('commons.table.name')" min-width="104" prop="name" show-overflow-tooltip fix>
         <template v-slot:default="{row}">
           <el-link v-if="row.status === 'Running'" type="info" class="cluster-name-link" @click="goForDetail(row)">
             {{ row.name }}
@@ -60,30 +60,31 @@
           <span v-else class="cluster-name-text">{{ row.name }}</span>
         </template>
       </el-table-column>
-      <el-table-column sortable :label="$t('cluster.project')" v-if="isAdmin" min-width="88" prop="projectName" show-overflow-tooltip fix />
-      <el-table-column sortable :label="$t('cluster.version')" width="126" prop="version" fix>
+      <el-table-column sortable :label="$t('cluster.project')" v-if="isAdmin" min-width="78" prop="projectName" show-overflow-tooltip fix />
+      <el-table-column sortable :label="$t('cluster.version')" width="120" prop="version" fix>
         <template v-slot:default="{row}">
           <span class="ko-mono version-badge">{{ row.version }}</span>
         </template>
       </el-table-column>
-      <el-table-column sortable :label="$t('cluster.node_size')" width="80" prop="nodeSize">
+      <el-table-column sortable :label="$t('cluster.node_size')" width="102" prop="nodeSize">
         <template v-slot:default="{row}">
           <span class="ko-mono">{{ row.nodeSize }}</span>
         </template>
       </el-table-column>
-      <el-table-column sortable :label="$t('commons.table.status')" width="112" prop="status">
+      <el-table-column sortable :label="$t('commons.table.status')" width="114" prop="status">
         <template v-slot:default="{row}">
           <ko-status :status="row.status" :other="row.provider" @detail="getStatus(row)" />
         </template>
       </el-table-column>
-      <el-table-column width="154px" sortable :label="$t('commons.table.create_time')" prop="createdAt">
+      <el-table-column width="148" sortable :label="$t('commons.table.create_time')" prop="createdAt">
         <template v-slot:default="{row}">
           <span class="ko-mono time-cell">{{ row.createdAt | datetimeFormat }}</span>
         </template>
       </el-table-column>
-      <el-table-column width="106px" fix>
+      <el-table-column width="120" fix>
         <template v-slot:default="{row}">
           <el-button
+            class="dashboard-btn"
             :disabled="row.status !== 'Running'"
             type="primary"
             plain
@@ -95,7 +96,7 @@
           </el-button>
         </template>
       </el-table-column>
-      <fu-table-operations width="122" :buttons="buttons" :label="$t('commons.table.action')" fix />
+      <fu-table-operations width="116" :buttons="buttons" :label="$t('commons.table.action')" fix />
     </complex-table>
 
     <el-dialog
@@ -558,6 +559,11 @@ export default {
 .time-cell {
   font-size: 11.5px;
   color: var(--ko-ink-3);
+  white-space: nowrap;
+}
+
+.dashboard-btn {
+  padding: 5px 10px;
   white-space: nowrap;
 }
 

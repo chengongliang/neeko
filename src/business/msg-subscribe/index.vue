@@ -4,95 +4,98 @@
       <el-tab-pane :label="$t('message.message_cluster')" name="CLUSTER"></el-tab-pane>
       <el-tab-pane :label="$t('message.message_system')" v-permission="['ADMIN']" name="SYSTEM"></el-tab-pane>
     </el-tabs>
-    <div v-if="type === 'CLUSTER'">
-      {{ $t("cluster.project") }}:
-      <el-select v-model="projectName" @change="changeProject(projectName)">
-        <el-option v-for="item in projects" :key="item.id" :value="item.name" :label="item.name"></el-option>
-      </el-select>
-      {{ $t("cluster.cluster") }}:
-      <el-select v-model="resourceName" @change="changeCluster(resourceName)">
-        <el-option v-for="item in clusters" :key="item.id" :value="item.name" :label="item.name"></el-option>
-      </el-select>
+    <div v-if="type === 'CLUSTER'" class="subscribe-filter-bar">
+      <div class="filter-field">
+        <span class="filter-label">{{ $t("cluster.project") }}</span>
+        <el-select size="small" v-model="projectName" @change="changeProject(projectName)" style="width: 200px">
+          <el-option v-for="item in projects" :key="item.id" :value="item.name" :label="item.name"></el-option>
+        </el-select>
+      </div>
+      <div class="filter-field">
+        <span class="filter-label">{{ $t("cluster.cluster") }}</span>
+        <el-select size="small" v-model="resourceName" @change="changeCluster(resourceName)" style="width: 200px">
+          <el-option v-for="item in clusters" :key="item.id" :value="item.name" :label="item.name"></el-option>
+        </el-select>
+      </div>
     </div>
     <complex-table :data="data" :pagination-config="paginationConfig" @search="search" ref="multipleTable">
-      <el-table-column :label="$t('commons.table.name')" show-overflow-tooltip fix prop="name" min-width="100">
+      <el-table-column :label="$t('commons.table.name')" show-overflow-tooltip fix prop="name" min-width="180">
         <template v-slot:default="{row}">
           <span>{{ $t("message.title." + row.name) }}</span>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('message.message_type')" prop="type" fix/>
-      <el-table-column :label="$t('message.message_in_station')">
+      <el-table-column :label="$t('message.message_type')" prop="type" width="120" fix>
         <template v-slot:default="{row}">
-          <el-switch v-model="row.subConfig.local" active-value="ENABLE" inactive-value="DISABLE"
-                     @change="changeSubConfig(row)"></el-switch>
+          <el-tag size="mini" type="info">{{ row.type }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('message.mail')">
+      <el-table-column :label="$t('message.message_in_station')" width="110">
         <template v-slot:default="{row}">
-          <el-switch v-model="row.subConfig.email" active-value="ENABLE" inactive-value="DISABLE"
-                     @change="changeSubConfig(row)"></el-switch>
+          <el-switch v-model="row.subConfig.local" active-value="ENABLE" inactive-value="DISABLE" @change="changeSubConfig(row)"></el-switch>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('message.work_wechat')">
+      <el-table-column :label="$t('message.mail')" width="110">
         <template v-slot:default="{row}">
-          <el-switch v-model="row.subConfig.workWeiXin" active-value="ENABLE" inactive-value="DISABLE"
-                     @change="changeSubConfig(row)"></el-switch>
+          <el-switch v-model="row.subConfig.email" active-value="ENABLE" inactive-value="DISABLE" @change="changeSubConfig(row)"></el-switch>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('message.dingTalk')">
+      <el-table-column :label="$t('message.work_wechat')" width="110">
         <template v-slot:default="{row}">
-          <el-switch v-model="row.subConfig.dingTalk" active-value="ENABLE" inactive-value="DISABLE"
-                     @change="changeSubConfig(row)"></el-switch>
+          <el-switch v-model="row.subConfig.workWeiXin" active-value="ENABLE" inactive-value="DISABLE" @change="changeSubConfig(row)"></el-switch>
         </template>
       </el-table-column>
-      <fu-table-operations :buttons="buttons" :label="$t('commons.table.action')" fix/>
+      <el-table-column :label="$t('message.dingTalk')" width="110">
+        <template v-slot:default="{row}">
+          <el-switch v-model="row.subConfig.dingTalk" active-value="ENABLE" inactive-value="DISABLE" @change="changeSubConfig(row)"></el-switch>
+        </template>
+      </el-table-column>
+      <fu-table-operations :buttons="buttons" :label="$t('commons.table.action')" width="84" fix />
     </complex-table>
 
-
-    <el-dialog :visible.sync="openUserPage" :title="$t('message.user')" @close="closeUserListPage">
-      <el-button-group>
-        <el-button size="small" @click="addUser()">{{ $t("commons.button.create") }}</el-button>
-        <el-button size="small" @click="del()" :disabled="delUsers.length===0">{{ $t("commons.button.delete") }}
-        </el-button>
-      </el-button-group>
-      <complex-table :data="tableUsers" :pagination-config="userPageConfig" @search="getSubUsers" ref="multipleTable"
-                     :selects.sync="delUsers" :loading="userTableLoading">
-        <el-table-column type="selection" fix></el-table-column>
-        <el-table-column :label="$t('commons.table.name')" prop="name" fix/>
-        <el-table-column :label="$t('setting.email')" prop="email" fix/>
-        <fu-table-operations :buttons="userButtons" :label="$t('commons.table.action')" fix/>
+    <el-dialog :visible.sync="openUserPage" :title="$t('message.user')" width="620px" @close="closeUserListPage" append-to-body>
+      <complex-table
+        :data="tableUsers"
+        :pagination-config="userPageConfig"
+        @search="getSubUsers"
+        ref="multipleTable"
+        :selects.sync="delUsers"
+        :loading="userTableLoading"
+      >
+        <template #header>
+          <div class="ko-toolbar-actions">
+            <el-button size="small" type="primary" icon="el-icon-plus" @click="addUser()">{{ $t("commons.button.create") }}</el-button>
+            <el-button size="small" type="danger" plain icon="el-icon-delete" @click="del(null)" :disabled="delUsers.length === 0">{{ $t("commons.button.delete") }}</el-button>
+          </div>
+        </template>
+        <el-table-column type="selection" width="44" fix></el-table-column>
+        <el-table-column :label="$t('commons.table.name')" prop="name" min-width="140" fix />
+        <el-table-column :label="$t('setting.email')" prop="email" min-width="180" fix />
+        <fu-table-operations :buttons="userButtons" :label="$t('commons.table.action')" width="84" fix />
       </complex-table>
     </el-dialog>
-    <el-dialog
-            :visible="openAddPage"
-            :title="$t('message.user')"
-            width="30%"
-            @close="closeAddUser">
+
+    <el-dialog :visible="openAddPage" :title="$t('message.user')" width="460px" @close="closeAddUser" append-to-body>
       <el-select
-              v-model="form.users"
-              size="medium"
-              multiple
-              filterable
-              remote
-              reserve-keyword
-              :placeholder="$t('project.key_words')"
-              :remote-method="getUsers"
-              value-key="id"
-              :loading="searchUserLoading"
-              style="width:100%"
-              append-to-body>
-        <el-option
-                v-for="item in addUsers"
-                :key="item.id"
-                :label="item.name"
-                :value="item.id">
-        </el-option>
+        v-model="form.users"
+        size="medium"
+        multiple
+        filterable
+        remote
+        reserve-keyword
+        :placeholder="$t('project.key_words')"
+        :remote-method="getUsers"
+        value-key="id"
+        :loading="searchUserLoading"
+        style="width: 100%"
+        append-to-body
+      >
+        <el-option v-for="item in addUsers" :key="item.id" :label="item.name" :value="item.id"></el-option>
       </el-select>
       <template #footer>
-    <span class="dialog-footer">
-      <el-button @click="closeAddUser">{{ $t("commons.button.cancel") }}</el-button>
-      <el-button type="primary" @click="submit" v-preventReClick>{{ $t("commons.button.submit") }}</el-button>
-    </span>
+        <span class="dialog-footer">
+          <el-button @click="closeAddUser">{{ $t("commons.button.cancel") }}</el-button>
+          <el-button type="primary" @click="submit" v-preventReClick>{{ $t("commons.button.submit") }}</el-button>
+        </span>
       </template>
     </el-dialog>
   </layout-content>
@@ -334,6 +337,29 @@ export default {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+.subscribe-filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  background-color: var(--ko-surface-subtle);
+  border: 1px solid var(--ko-border);
+  border-radius: var(--ko-radius-lg);
+}
 
+.filter-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ko-ink-2);
+  white-space: nowrap;
+}
 </style>

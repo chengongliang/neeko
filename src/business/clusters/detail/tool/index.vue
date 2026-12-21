@@ -1,112 +1,112 @@
 <template>
   <div>
-    <el-row>
-      <el-tooltip placement="top-start">
+    <div class="tool-toolbar ko-toolbar-actions">
+      <el-tooltip placement="bottom-start">
         <div slot="content">
           {{$t('cluster.detail.tool.sync_tool_help1')}}<br />
           <li>{{$t('cluster.detail.tool.sync_tool_help2')}}</li>
           <li>{{$t('cluster.detail.tool.sync_tool_help3')}}</li>
         </div>
-        <el-button v-if="!syncStatus" style="margin-left:10px" icon="el-icon-refresh-left" @click="syncToolStatus">{{$t('cluster.detail.tool.sync_tool')}}</el-button>
-        <el-button v-if="syncStatus" style="margin-left:10px" icon="el-icon-loading" disabled>{{$t('commons.status.synchronizing')}}...</el-button>
+        <el-button v-if="!syncStatus" size="small" type="primary" plain icon="el-icon-refresh-left" @click="syncToolStatus">{{$t('cluster.detail.tool.sync_tool')}}</el-button>
+        <el-button v-else size="small" type="primary" plain icon="el-icon-loading" disabled>{{$t('commons.status.synchronizing')}}...</el-button>
       </el-tooltip>
 
-      <el-tooltip v-if="flexStatus === 'enable'"  placement="top-start">
-        <div slot="content">
-          {{$t('cluster.detail.tool.disable_flex_ip_help')}}
+      <el-tooltip v-if="flexStatus === 'enable'" placement="bottom-start">
+        <div slot="content">{{$t('cluster.detail.tool.disable_flex_ip_help')}}</div>
+        <el-button size="small" icon="el-icon-video-pause" @click="disableFlexIp">{{$t('host.disable_flex_ip')}}</el-button>
+      </el-tooltip>
+
+      <el-tooltip v-if="flexStatus === 'disable'" placement="bottom-start">
+        <div slot="content">{{$t('cluster.detail.tool.enable_flex_ip_help')}}</div>
+        <el-button size="small" icon="el-icon-video-play" @click="enableFlexIp">{{$t('host.enable_flex_ip')}}</el-button>
+      </el-tooltip>
+    </div>
+
+    <div class="tool-grid" v-loading="loading">
+      <div class="tool-card" v-for="tool in tools" :key="tool.name">
+        <div class="tool-card__header">
+          <div class="tool-card__identity">
+            <div class="tool-card__logo">
+              <img :src="require('@/assets/images/tools/' + tool.logo)" :alt="tool.name" />
+            </div>
+            <div class="tool-card__title-group">
+              <div class="tool-card__name">{{tool.name}}</div>
+              <span class="ko-code-inline">{{tool.version}}</span>
+            </div>
+          </div>
+          <span v-if="tool.status === 'Running'" class="ko-status-pill is-success">
+            <span class="ko-status-dot" aria-hidden="true"></span>
+            <span>{{$t('commons.status.running')}}</span>
+          </span>
+          <span v-else-if="tool.status === 'Failed'" class="ko-status-pill is-danger">
+            <span class="ko-status-dot" aria-hidden="true"></span>
+            <span>{{$t('commons.status.failed')}}</span>
+          </span>
+          <span v-else-if="tool.status === 'Initializing'" class="ko-status-pill is-running">
+            <i class="el-icon-loading" aria-hidden="true"></i>
+            <span>{{$t('commons.status.initializing')}}</span>
+          </span>
+          <span v-else-if="tool.status === 'Upgrading'" class="ko-status-pill is-running">
+            <i class="el-icon-loading" aria-hidden="true"></i>
+            <span>{{$t('commons.status.upgrading')}}</span>
+          </span>
+          <span v-else-if="tool.status === 'Terminating'" class="ko-status-pill is-running">
+            <i class="el-icon-loading" aria-hidden="true"></i>
+            <span>{{$t('commons.status.terminating')}}</span>
+          </span>
+          <span v-else class="ko-status-pill is-neutral">
+            <span class="ko-status-dot" aria-hidden="true"></span>
+            <span>{{$t('commons.button.disable')}}</span>
+          </span>
         </div>
-        <el-button style="margin-left:10px" icon="el-icon-video-play" @click="disableFlexIp">{{$t('host.disable_flex_ip')}}</el-button>
-      </el-tooltip>
 
-      <el-tooltip v-if="flexStatus === 'disable'" placement="top-start">
-        <div slot="content">
-          {{$t('cluster.detail.tool.enable_flex_ip_help')}}
+        <p class="tool-card__desc">{{tool.describeInfo}}</p>
+
+        <div class="tool-card__footer">
+          <template v-if="tool.status === 'Waiting'">
+            <el-button size="mini" type="primary" plain icon="el-icon-video-play" @click="onEnable(tool)">{{$t('commons.button.enable')}}</el-button>
+          </template>
+          <template v-else-if="tool.status === 'Failed'">
+            <el-button size="mini" type="danger" plain @click="onErrorShow(tool)">{{$t('commons.button.error_msg')}}</el-button>
+            <el-button size="mini" type="primary" plain @click="onEnable(tool)">{{$t('commons.button.enable')}}</el-button>
+          </template>
+          <template v-else-if="tool.status === 'Running'">
+            <el-button v-if="tool.higher_version" size="mini" type="warning" plain @click="onUpgrade(tool)">{{$t('commons.button.upgrade')}}</el-button>
+            <el-button size="mini" type="danger" plain @click="onDisable(tool)">{{$t('commons.button.disable')}}</el-button>
+            <el-button v-if="tool.frame" size="mini" type="primary" icon="el-icon-top-right" @click="openFrame(tool)">{{$t('commons.button.jump_to')}}</el-button>
+          </template>
+          <template v-else>
+            <span class="tool-card__busy">{{$t('commons.status.' + tool.status.toLowerCase())}}...</span>
+          </template>
         </div>
-        <el-button style="margin-left:10px" icon="el-icon-video-pause" @click="enableFlexIp">{{$t('host.enable_flex_ip')}}</el-button>
-      </el-tooltip>
-
-      <div v-loading="loading" v-for="tool in tools" :key="tool.name">
-        <el-col :span="6">
-          <el-card style="margin-left:10px; margin-top:10px; height: 180px" class="box-card">
-            <el-row>
-              <el-col :span="8">
-                <img style="width: 60px; height: 60px" :src="require('@/assets/images/tools/'+ tool.logo)">
-              </el-col>
-              <el-col :span="16">
-                <div><span>{{tool.name}} - {{tool.version}}</span></div>
-                <div style="margin-top: 30px"><span>{{tool.describeInfo}}</span></div>
-              </el-col>
-            </el-row>
-            <el-divider></el-divider>
-            <div v-if="tool.status === 'Waiting'">
-              <el-button size="small" @click="onEnable(tool)" style="float:right; margin: 5px">
-                {{$t('commons.button.enable')}}
-              </el-button>
-            </div>
-            <div v-if="tool.status === 'Failed'">
-              <el-button size="small" @click="onErrorShow(tool)" style="float:right; margin: 5px">
-                {{$t('commons.button.error_msg')}}
-              </el-button>
-              <el-button size="small" @click="onEnable(tool)" style="float:right; margin: 5px">
-                {{$t('commons.button.enable')}}
-              </el-button>
-            </div>
-            <div v-if="tool.status === 'Running'">
-              <span v-if="!tool.frame" style="float:right; margin: 12px">{{$t('commons.status.running')}}</span>
-              <el-button v-if="tool.frame" size="small" @click="openFrame(tool)" style="float:right; margin: 5px">
-                {{$t('commons.button.jump_to')}}
-              </el-button>
-              <el-button size="small" @click="onDisable(tool)" style="float:right; margin: 5px">
-                {{$t('commons.button.disable')}}
-              </el-button>
-            </div>
-            <div v-if="tool.status === 'Initializing'">
-              <span style="float:right; margin: 12px">{{$t('commons.status.initializing')}}
-                <i class="el-icon-loading"></i>
-              </span>
-            </div>
-            <div v-if="tool.status === 'Upgrading'">
-              <span style="float:right; margin: 12px">{{$t('commons.status.upgrading')}}
-                <i class="el-icon-loading"></i>
-              </span>
-            </div>
-            <div v-if="tool.status === 'Terminating'">
-              <span style="float:right; margin: 12px">{{$t('commons.status.terminating')}}
-                <i class="el-icon-loading"></i>
-              </span>
-            </div>
-            <el-button v-if="tool.higher_version && tool.status === 'Running'" @click="onUpgrade(tool)" size="small" style="float:right; margin: 5px">{{$t('commons.button.upgrade')}}
-            </el-button>
-          </el-card>
-        </el-col>
       </div>
-    </el-row>
+    </div>
 
-    <el-dialog :title="$t('cluster.detail.tool.enable_title')" width="30%" :close-on-click-modal="false" :visible.sync="dialogEnableVisible">
-      <el-form label-position='left' :model="toolForm" ref="toolForm" label-width="160px">
+    <el-dialog :title="$t('cluster.detail.tool.enable_title') + (toolForm.name ? ' — ' + toolForm.name : '')" width="560px" :close-on-click-modal="false" :visible.sync="dialogEnableVisible" append-to-body>
+      <el-form label-position="left" :model="toolForm" ref="toolForm" label-width="150px">
 
         <el-form-item :label="$t('cluster.detail.tag.namespace')" prop="vars.namespace" :rules="requiredRules">
-          <el-select style="width: 80%" filterable v-model="toolForm.vars['namespace']" clearable>
+          <el-select style="width: 100%" filterable v-model="toolForm.vars['namespace']" clearable>
             <el-option v-for="item of namespaces" :key="item" :value="item">{{item}}</el-option>
           </el-select>
         </el-form-item>
 
         <div v-if="toolForm.name === 'chartmuseum'">
           <el-form-item :label="$t('cluster.detail.tool.enable_storage')">
-            <el-switch style="width: 80%" v-model="toolForm.vars['persistence_enabled']" :active-text="$t('commons.button.enable')"
+            <el-switch v-model="toolForm.vars['persistence_enabled']" :active-text="$t('commons.button.enable')"
                         :inactive-text="$t('commons.button.disable')"></el-switch>
           </el-form-item>
           <div v-if="toolForm.vars['persistence_enabled']">
             <el-form-item :label="$t('cluster.detail.tool.storage_class')" prop="vars.persistence_storageClass" :rules="requiredRules">
-              <el-select style="width: 80%" filterable v-model="toolForm.vars['persistence_storageClass']" clearable>
+              <el-select style="width: 100%" filterable v-model="toolForm.vars['persistence_storageClass']" clearable>
                 <el-option v-for="item of storages" :key="item" :value="item">{{item}}</el-option>
               </el-select>
             </el-form-item>
             <el-form-item :label="$t('cluster.detail.tool.storage_size')" prop="vars.persistence_size" :rules="numberRules">
-              <el-input-number :step="1" step-strictly style="width: 80%" v-model="toolForm.vars['persistence_size']" clearable></el-input-number>
+              <el-input-number :step="1" step-strictly style="width: 100%" v-model="toolForm.vars['persistence_size']" clearable></el-input-number>
             </el-form-item>
             <el-form-item :label="$t('cluster.detail.tag.node')">
-              <el-select style="width: 80%" filterable v-model="toolForm.vars['nodeSelector_kubernetes\\_io/hostname']" clearable>
+              <el-select style="width: 100%" filterable v-model="toolForm.vars['nodeSelector_kubernetes\\_io/hostname']" clearable>
                 <el-option v-for="item of nodes" :key="item" :value="item">{{item}}</el-option>
               </el-select>
             </el-form-item>
@@ -115,23 +115,23 @@
 
         <div v-if="toolForm.name === 'prometheus'">
           <el-form-item :label="$t('cluster.detail.tool.data_retention')" prop="vars.server_retention" :rules="numberRules">
-            <el-input-number :step="1" step-strictly style="width: 80%" v-model="toolForm.vars['server_retention']" clearable></el-input-number>
+            <el-input-number :step="1" step-strictly style="width: 100%" v-model="toolForm.vars['server_retention']" clearable></el-input-number>
           </el-form-item>
           <el-form-item :label="$t('cluster.detail.tool.enable_storage')">
-            <el-switch style="width: 80%" v-model="toolForm.vars['server_persistentVolume_enabled']" :active-text="$t('commons.button.enable')"
+            <el-switch v-model="toolForm.vars['server_persistentVolume_enabled']" :active-text="$t('commons.button.enable')"
                         :inactive-text="$t('commons.button.disable')"></el-switch>
           </el-form-item>
           <div v-if="toolForm.vars['server_persistentVolume_enabled']">
             <el-form-item :label="$t('cluster.detail.tool.storage_class')" prop="vars.server_persistentVolume_storageClass" :rules="requiredRules">
-              <el-select style="width: 80%" filterable v-model="toolForm.vars['server_persistentVolume_storageClass']" clearable>
+              <el-select style="width: 100%" filterable v-model="toolForm.vars['server_persistentVolume_storageClass']" clearable>
                 <el-option v-for="item of storages" :key="item" :value="item">{{item}}</el-option>
               </el-select>
             </el-form-item>
             <el-form-item :label="$t('cluster.detail.tool.storage_size')" prop="vars.server_persistentVolume_size" :rules="numberRules">
-              <el-input-number :step="1" step-strictly style="width: 80%" v-model="toolForm.vars['server_persistentVolume_size']" clearable></el-input-number>
+              <el-input-number :step="1" step-strictly style="width: 100%" v-model="toolForm.vars['server_persistentVolume_size']" clearable></el-input-number>
             </el-form-item>
             <el-form-item :label="$t('cluster.detail.tag.node')">
-              <el-select style="width: 80%" filterable v-model="toolForm.vars['server_nodeSelector_kubernetes\\_io/hostname']" clearable>
+              <el-select style="width: 100%" filterable v-model="toolForm.vars['server_nodeSelector_kubernetes\\_io/hostname']" clearable>
                 <el-option v-for="item of nodes" :key="item" :value="item">{{item}}</el-option>
               </el-select>
             </el-form-item>
@@ -140,52 +140,50 @@
 
         <div v-if="toolForm.name === 'logging'">
           <el-form-item :label="$t('cluster.detail.tool.search_index')" prop="vars.fluentd__elasticsearch_elasticsearch_logstashPrefix" :rules="requiredRules">
-            <el-input style="width: 80%" v-model="toolForm.vars['fluentd__elasticsearch_elasticsearch_logstashPrefix']" clearable></el-input>
-            <div><span class="input-help">{{$t('cluster.detail.tool.search_index_help')}}</span></div>
+            <el-input v-model="toolForm.vars['fluentd__elasticsearch_elasticsearch_logstashPrefix']" clearable></el-input>
+            <div class="input-help">{{$t('cluster.detail.tool.search_index_help')}}</div>
           </el-form-item>
           <el-form-item :label="$t('cluster.detail.tool.replicas')" prop="vars.elasticsearch_replicas" :rules="numberRules">
-            <el-input-number :min="0" :max="nodeNum" :step="1" step-strictly style="width: 80%" @blur="checkReplicas" v-model="toolForm.vars['elasticsearch_replicas']" clearable></el-input-number>
-            <div v-if="isReplicasValid"><span class="input-help">{{$t('cluster.detail.tool.max_replicas_num')}} : {{nodeNum}}</span>
-            </div>
-            <div v-if="!isReplicasValid"><span class="input-error">{{$t('cluster.detail.tool.max_replicas_num')}} : {{nodeNum}}</span>
-            </div>
+            <el-input-number :min="0" :max="nodeNum" :step="1" step-strictly style="width: 100%" @blur="checkReplicas" v-model="toolForm.vars['elasticsearch_replicas']" clearable></el-input-number>
+            <div v-if="isReplicasValid" class="input-help">{{$t('cluster.detail.tool.max_replicas_num')}} : {{nodeNum}}</div>
+            <div v-if="!isReplicasValid"><span class="input-error">{{$t('cluster.detail.tool.max_replicas_num')}} : {{nodeNum}}</span></div>
           </el-form-item>
           <el-form-item :label="$t('cluster.detail.tool.hip_memory')" prop="vars.elasticsearch_esJavaOpts_item" :rules="numberRules">
-            <el-input-number :step="1" step-strictly style="width: 80%" v-model="toolForm.vars['elasticsearch_esJavaOpts_item']" clearable></el-input-number>
-            <div><span class="input-help">{{$t('cluster.detail.tool.default_hip_memory')}}</span></div>
+            <el-input-number :step="1" step-strictly style="width: 100%" v-model="toolForm.vars['elasticsearch_esJavaOpts_item']" clearable></el-input-number>
+            <div class="input-help">{{$t('cluster.detail.tool.default_hip_memory')}}</div>
           </el-form-item>
           <el-form-item :label="$t('cluster.detail.tool.enable_storage')">
-            <el-switch style="width: 80%" v-model="toolForm.vars['elasticsearch_persistence_enabled']" :active-text="$t('commons.button.enable')"
+            <el-switch v-model="toolForm.vars['elasticsearch_persistence_enabled']" :active-text="$t('commons.button.enable')"
                         :inactive-text="$t('commons.button.disable')"></el-switch>
           </el-form-item>
           <div v-if="toolForm.vars['elasticsearch_persistence_enabled']">
             <el-form-item :label="$t('cluster.detail.tool.storage_class')" prop="vars.elasticsearch_volumeClaimTemplate_storageClassName" :rules="requiredRules">
-              <el-select style="width: 80%" filterable v-model="toolForm.vars['elasticsearch_volumeClaimTemplate_storageClassName']" clearable>
+              <el-select style="width: 100%" filterable v-model="toolForm.vars['elasticsearch_volumeClaimTemplate_storageClassName']" clearable>
                 <el-option v-for="item of storages" :key="item" :value="item">{{item}}</el-option>
               </el-select>
             </el-form-item>
             <el-form-item :label="$t('cluster.detail.tool.storage_size')" prop="vars.elasticsearch_volumeClaimTemplate_resources_requests_storage" :rules="numberRules">
-              <el-input-number :step="1" step-strictly style="width: 80%" v-model="toolForm.vars['elasticsearch_volumeClaimTemplate_resources_requests_storage']" clearable></el-input-number>
+              <el-input-number :step="1" step-strictly style="width: 100%" v-model="toolForm.vars['elasticsearch_volumeClaimTemplate_resources_requests_storage']" clearable></el-input-number>
             </el-form-item>
           </div>
         </div>
 
         <div v-if="toolForm.name === 'loki'">
           <el-form-item :label="$t('cluster.detail.tool.enable_storage')">
-            <el-switch style="width: 80%" v-model="toolForm.vars['loki_persistence_enabled']" :active-text="$t('commons.button.enable')"
+            <el-switch v-model="toolForm.vars['loki_persistence_enabled']" :active-text="$t('commons.button.enable')"
                         :inactive-text="$t('commons.button.disable')"></el-switch>
           </el-form-item>
           <div v-if="toolForm.vars['loki_persistence_enabled']">
             <el-form-item :label="$t('cluster.detail.tool.storage_class')" prop="vars.loki_persistence_storageClassName" :rules="requiredRules">
-              <el-select style="width: 80%" filterable v-model="toolForm.vars['loki_persistence_storageClassName']" clearable>
+              <el-select style="width: 100%" filterable v-model="toolForm.vars['loki_persistence_storageClassName']" clearable>
                 <el-option v-for="item of storages" :key="item" :value="item">{{item}}</el-option>
               </el-select>
             </el-form-item>
             <el-form-item :label="$t('cluster.detail.tool.storage_size')" prop="vars.loki_persistence_size" :rules="numberRules">
-              <el-input-number :step="1" step-strictly style="width: 80%" v-model="toolForm.vars['loki_persistence_size']" clearable></el-input-number>
+              <el-input-number :step="1" step-strictly style="width: 100%" v-model="toolForm.vars['loki_persistence_size']" clearable></el-input-number>
             </el-form-item>
             <el-form-item :label="$t('cluster.detail.tag.node')">
-              <el-select style="width: 80%" filterable v-model="toolForm.vars['loki_nodeSelector_kubernetes\\_io/hostname']" clearable>
+              <el-select style="width: 100%" filterable v-model="toolForm.vars['loki_nodeSelector_kubernetes\\_io/hostname']" clearable>
                 <el-option v-for="item of nodes" :key="item" :value="item">{{item}}</el-option>
               </el-select>
             </el-form-item>
@@ -194,27 +192,27 @@
 
         <div v-if="toolForm.name === 'grafana'">
           <el-form-item :label="$t('cluster.detail.tool.password')" prop="vars.adminPassword" :rules="passwordRules">
-            <el-input @blur="checkPassword" type="password" show-password style="width: 80%" v-model="toolForm.vars['adminPassword']" clearable></el-input>
+            <el-input @blur="checkPassword" type="password" show-password v-model="toolForm.vars['adminPassword']" clearable></el-input>
           </el-form-item>
           <el-form-item :label="$t('cluster.detail.tool.password_re')" prop="vars.adminPasswordRe" :rules="passwordRules">
-            <el-input @blur="checkPassword" type="password" show-password style="width: 80%" v-model="toolForm.vars['adminPasswordRe']" clearable></el-input>
+            <el-input @blur="checkPassword" type="password" show-password v-model="toolForm.vars['adminPasswordRe']" clearable></el-input>
             <div v-if="!isPasswordValid"><span class="input-error">{{$t('cluster.detail.tool.grafana_password_help')}}</span></div>
           </el-form-item>
           <el-form-item :label="$t('cluster.detail.tool.enable_storage')">
-            <el-switch style="width: 80%" v-model="toolForm.vars['persistence_enabled']" :active-text="$t('commons.button.enable')"
+            <el-switch v-model="toolForm.vars['persistence_enabled']" :active-text="$t('commons.button.enable')"
                         :inactive-text="$t('commons.button.disable')"></el-switch>
           </el-form-item>
           <div v-if="toolForm.vars['persistence_enabled']">
             <el-form-item :label="$t('cluster.detail.tool.storage_class')" prop="vars.persistence_storageClassName" :rules="requiredRules">
-              <el-select style="width: 80%" filterable v-model="toolForm.vars['persistence_storageClassName']" clearable>
+              <el-select style="width: 100%" filterable v-model="toolForm.vars['persistence_storageClassName']" clearable>
                 <el-option v-for="item of storages" :key="item" :value="item">{{item}}</el-option>
               </el-select>
             </el-form-item>
             <el-form-item :label="$t('cluster.detail.tool.storage_size')" prop="vars.persistence_size" :rules="numberRules">
-              <el-input-number :step="1" step-strictly style="width: 80%" v-model="toolForm.vars['persistence_size']" clearable></el-input-number>
+              <el-input-number :step="1" step-strictly style="width: 100%" v-model="toolForm.vars['persistence_size']" clearable></el-input-number>
             </el-form-item>
             <el-form-item :label="$t('cluster.detail.tag.node')">
-              <el-select style="width: 80%" filterable v-model="toolForm.vars['nodeSelector_kubernetes\\_io/hostname']" clearable>
+              <el-select style="width: 100%" filterable v-model="toolForm.vars['nodeSelector_kubernetes\\_io/hostname']" clearable>
                 <el-option v-for="item of nodes" :key="item" :value="item">{{item}}</el-option>
               </el-select>
             </el-form-item>
@@ -223,20 +221,20 @@
 
         <div v-if="toolForm.name === 'registry'">
           <el-form-item :label="$t('cluster.detail.tool.enable_storage')">
-            <el-switch style="width: 80%" v-model="toolForm.vars['persistence_enabled']" :active-text="$t('commons.button.enable')"
+            <el-switch v-model="toolForm.vars['persistence_enabled']" :active-text="$t('commons.button.enable')"
                         :inactive-text="$t('commons.button.disable')"></el-switch>
           </el-form-item>
           <div v-if="toolForm.vars['persistence_enabled']">
             <el-form-item :label="$t('cluster.detail.tool.storage_class')" prop="vars.persistence_storageClass" :rules="requiredRules">
-              <el-select style="width: 80%" filterable v-model="toolForm.vars['persistence_storageClass']" clearable>
+              <el-select style="width: 100%" filterable v-model="toolForm.vars['persistence_storageClass']" clearable>
                 <el-option v-for="item of storages" :key="item" :value="item">{{item}}</el-option>
               </el-select>
             </el-form-item>
             <el-form-item :label="$t('cluster.detail.tool.storage_size')" prop="vars.persistence_size" :rules="numberRules">
-              <el-input-number :step="1" step-strictly style="width: 80%" v-model="toolForm.vars['persistence_size']" clearable></el-input-number>
+              <el-input-number :step="1" step-strictly style="width: 100%" v-model="toolForm.vars['persistence_size']" clearable></el-input-number>
             </el-form-item>
             <el-form-item :label="$t('cluster.detail.tag.node')">
-              <el-select style="width: 80%" filterable v-model="toolForm.vars['nodeSelector_kubernetes\\_io/hostname']" clearable>
+              <el-select style="width: 100%" filterable v-model="toolForm.vars['nodeSelector_kubernetes\\_io/hostname']" clearable>
                 <el-option v-for="item of nodes" :key="item" :value="item">{{item}}</el-option>
               </el-select>
             </el-form-item>
@@ -245,20 +243,20 @@
 
         <div v-if="toolForm.name === 'kubeapps'">
           <el-form-item :label="$t('cluster.detail.tool.enable_storage')">
-            <el-switch style="width: 80%" v-model="toolForm.vars['postgresql_persistence_enabled']" :active-text="$t('commons.button.enable')"
+            <el-switch v-model="toolForm.vars['postgresql_persistence_enabled']" :active-text="$t('commons.button.enable')"
                         :inactive-text="$t('commons.button.disable')"></el-switch>
           </el-form-item>
           <div v-if="toolForm.vars['postgresql_persistence_enabled']">
             <el-form-item :label="$t('cluster.detail.tool.storage_class')" prop="vars.global_storageClass" :rules="requiredRules">
-              <el-select style="width: 80%" filterable v-model="toolForm.vars['global_storageClass']" clearable>
+              <el-select style="width: 100%" filterable v-model="toolForm.vars['global_storageClass']" clearable>
                 <el-option v-for="item of storages" :key="item" :value="item">{{item}}</el-option>
               </el-select>
             </el-form-item>
             <el-form-item :label="$t('cluster.detail.tool.storage_size')" prop="vars.postgresql_persistence_size" :rules="numberRules">
-              <el-input-number :step="1" step-strictly style="width: 80%" v-model="toolForm.vars['postgresql_persistence_size']" clearable></el-input-number>
+              <el-input-number :step="1" step-strictly style="width: 100%" v-model="toolForm.vars['postgresql_persistence_size']" clearable></el-input-number>
             </el-form-item>
             <el-form-item :label="$t('cluster.detail.tag.node')">
-              <el-select style="width: 80%" filterable v-model="toolForm.vars['nodeSelector']" clearable>
+              <el-select style="width: 100%" filterable v-model="toolForm.vars['nodeSelector']" clearable>
                 <el-option v-for="item of nodes" :key="item" :value="item">{{item}}</el-option>
               </el-select>
             </el-form-item>
@@ -271,24 +269,29 @@
       </div>
     </el-dialog>
 
-    <el-dialog :title="$t('cluster.detail.tool.err_title')" width="50%" :visible.sync="dialogErrorVisible">
-      <div style="margin: 0 50px"><span style="line-height: 30px">{{ conditions | errorFormat }}</span></div>
+    <el-dialog :title="$t('cluster.detail.tool.err_title')" width="620px" :visible.sync="dialogErrorVisible" append-to-body>
+      <pre class="ko-log-block">{{ conditions | errorFormat }}</pre>
       <div slot="footer" class="dialog-footer">
-        <el-button v-if="toolForm.status == 'Failed'" @click="disable(toolForm, 'Failed')" v-preventReClick>{{$t('commons.button.disable')}}</el-button>
-        <el-button @click="dialogErrorVisible = false">{{$t('commons.button.cancel')}}</el-button>
+        <el-button v-if="toolForm.status == 'Failed'" type="danger" plain @click="disable(toolForm, 'Failed')" v-preventReClick>{{$t('commons.button.disable')}}</el-button>
+        <el-button @click="dialogErrorVisible = false">{{$t('commons.button.close')}}</el-button>
       </div>
     </el-dialog>
 
-    <el-dialog :title="$t('cluster.detail.tool.info_title')" width="30%" :visible.sync="dialogDisableVisible">
-      <span>{{$t('cluster.detail.tool.disable_show_msg')}}</span>
+    <el-dialog :title="$t('cluster.detail.tool.info_title')" width="440px" :visible.sync="dialogDisableVisible" append-to-body>
+      <el-alert :title="$t('cluster.detail.tool.disable_show_msg')" type="warning" show-icon :closable="false" />
       <div slot="footer" class="dialog-footer">
         <el-button @click="dialogDisableVisible = false">{{$t('commons.button.cancel')}}</el-button>
-        <el-button type="primary" @click="disable(toolForm, 'Running')">{{$t('commons.button.ok')}}</el-button>
+        <el-button type="danger" @click="disable(toolForm, 'Running')">{{$t('commons.button.ok')}}</el-button>
       </div>
     </el-dialog>
 
-    <el-dialog :title="$t('cluster.detail.tool.upgrade_title')" width="30%" :visible.sync="dialogUpgradeVisible">
-      <span>{{toolForm.name}}: {{toolForm.version}} ---> {{toolForm.higher_version}}</span>
+    <el-dialog :title="$t('cluster.detail.tool.upgrade_title')" width="440px" :visible.sync="dialogUpgradeVisible" append-to-body>
+      <div class="upgrade-preview">
+        <span class="upgrade-preview__name">{{toolForm.name}}</span>
+        <span class="ko-code-inline">{{toolForm.version}}</span>
+        <i class="el-icon-right upgrade-preview__arrow" aria-hidden="true"></i>
+        <el-tag size="small" type="success">{{toolForm.higher_version}}</el-tag>
+      </div>
       <div slot="footer" class="dialog-footer">
         <el-button @click="dialogUpgradeVisible = false">{{$t('commons.button.cancel')}}</el-button>
         <el-button type="primary" @click="upgrade(toolForm)" v-preventReClick>{{$t('commons.button.ok')}}</el-button>
@@ -651,7 +654,6 @@ export default {
   created() {
     this.clusterName = this.$route.params.name
     this.search()
-    this.loadTool()
     this.polling()
     this.listNodes()
   },
@@ -662,5 +664,128 @@ export default {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+.tool-toolbar {
+  margin-bottom: 16px;
+}
+
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+  min-height: 180px;
+}
+
+.tool-card {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--ko-surface);
+  border: 1px solid var(--ko-border);
+  border-radius: var(--ko-radius-lg);
+  padding: 16px;
+  box-shadow: var(--ko-shadow-xs);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    border-color: var(--ko-border-strong);
+    box-shadow: var(--ko-shadow-sm);
+  }
+}
+
+.tool-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tool-card__identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tool-card__logo {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--ko-radius-md);
+  background-color: var(--ko-surface-subtle);
+  border: 1px solid var(--ko-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 6px;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+
+.tool-card__title-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tool-card__name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ko-ink-1);
+  line-height: 1.3;
+  text-transform: capitalize;
+}
+
+.tool-card__desc {
+  flex: 1;
+  margin: 12px 0 16px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ko-ink-3);
+}
+
+.tool-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ko-border);
+
+  .el-button + .el-button {
+    margin-left: 0;
+  }
+}
+
+.tool-card__busy {
+  font-size: 12px;
+  color: var(--ko-ink-3);
+}
+
+.upgrade-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  background-color: var(--ko-surface-subtle);
+  border: 1px solid var(--ko-border);
+  border-radius: var(--ko-radius-md);
+
+  .upgrade-preview__name {
+    font-weight: 600;
+    color: var(--ko-ink-1);
+    text-transform: capitalize;
+  }
+
+  .upgrade-preview__arrow {
+    color: var(--ko-ink-3);
+  }
+}
 </style>

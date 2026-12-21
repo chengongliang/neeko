@@ -2,32 +2,36 @@
   <div>
     <complex-table :data="data" :pagination-config="paginationConfig" @search="search" :selects.sync="selections" v-loading="loading">
       <template #header>
-        <el-button-group v-permission="['ADMIN']">
-          <el-button size="small" @click="onCreate()">{{ $t("commons.button.create") }}</el-button>
-          <el-button :disabled="selections.length===0" size="small" @click="onDelete()">
+        <div class="ko-toolbar-actions" v-permission="['ADMIN']">
+          <el-button size="small" type="primary" icon="el-icon-plus" @click="onCreate()">{{ $t("commons.button.create") }}</el-button>
+          <el-button size="small" type="danger" plain icon="el-icon-delete" :disabled="selections.length === 0" @click="onDelete()">
             {{ $t("commons.button.delete") }}
           </el-button>
-        </el-button-group>
+        </div>
       </template>
-      <el-table-column type="selection" fix></el-table-column>
-      <el-table-column sortable :label="$t('commons.table.name')" prop="name" fix />
-      <el-table-column sortable :label="$t('setting.address')" prop="address" fix />
-      <el-table-column sortable :label="$t('commons.table.status')" prop="status">
+      <el-table-column type="selection" width="44" fix></el-table-column>
+      <el-table-column sortable :label="$t('commons.table.name')" min-width="140" show-overflow-tooltip prop="name" fix />
+      <el-table-column sortable :label="$t('setting.address')" min-width="200" show-overflow-tooltip prop="address" fix>
+        <template v-slot:default="{row}">
+          <span class="ko-mono">{{ row.address }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column sortable :label="$t('commons.table.status')" prop="status" width="100">
         <template v-slot:default="{row}">
           <el-switch @change="changeStatus(row)" v-model="row.status" active-value="enable" inactive-value="disable" />
         </template>
       </el-table-column>
-      <el-table-column sortable :label="$t('commons.table.create_time')" prop="createdAt" :show="false" width="150px">
+      <el-table-column sortable :label="$t('commons.table.create_time')" prop="createdAt" width="154">
         <template v-slot:default="{row}">
-          {{ row.createdAt | datetimeFormat }}
+          <span class="ko-time-cell">{{ row.createdAt | datetimeFormat }}</span>
         </template>
       </el-table-column>
 
-      <fu-table-operations fixed="right" :buttons="buttons" :label="$t('commons.table.action')" fix />
+      <fu-table-operations fixed="right" :buttons="buttons" :label="$t('commons.table.action')" width="110" fix />
     </complex-table>
 
-    <el-dialog :title="$t('commons.button.create')" :close-on-click-modal="false" width="30%" :visible.sync="dialogCreateVisible">
-      <el-form label-position='left' ref="form" :model="form" :rules="rules" label-width="80px">
+    <el-dialog :title="$t('commons.button.create')" :close-on-click-modal="false" width="460px" :visible.sync="dialogCreateVisible" append-to-body>
+      <el-form label-position="left" ref="createForm" :model="form" :rules="rules" label-width="90px">
         <el-form-item :label="$t('commons.table.name')" prop="name">
           <el-input v-model="form.name"></el-input>
         </el-form-item>
@@ -41,8 +45,8 @@
       </div>
     </el-dialog>
 
-    <el-dialog :title="$t('commons.button.create')" :close-on-click-modal="false" width="30%" :visible.sync="dialogEditVisible">
-      <el-form label-position='left' ref="form" :model="form" :rules="rules" label-width="80px">
+    <el-dialog :title="$t('commons.button.edit')" :close-on-click-modal="false" width="460px" :visible.sync="dialogEditVisible" append-to-body>
+      <el-form label-position="left" ref="editForm" :model="form" :rules="rules" label-width="90px">
         <el-form-item :label="$t('commons.table.name')" prop="name">
           <el-input v-model="form.name" disabled></el-input>
         </el-form-item>
@@ -107,7 +111,7 @@ export default {
   },
   methods: {
     onSubmit() {
-      this.$refs["form"].validate((valid) => {
+      this.$refs["createForm"].validate((valid) => {
         if (valid) {
           this.form.address = this.form.address.replace(/ /g, "")
           createNtp(this.form).then(() => {
@@ -130,7 +134,7 @@ export default {
       })
     },
     onSubmitEdit() {
-      this.$refs["form"].validate((valid) => {
+      this.$refs["editForm"].validate((valid) => {
         if (valid) {
           this.form.address = this.form.address.replace(/ /g, "")
           updateNtp(this.form.name, this.form).then(() => {
@@ -165,7 +169,7 @@ export default {
       this.dialogCreateVisible = true
     },
     onEdit(row) {
-      this.form = row
+      this.form = Object.assign({}, row)
       this.dialogEditVisible = true
     },
     onDelete(name) {

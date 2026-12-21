@@ -1,44 +1,35 @@
 <template>
   <layout-content :header="$t('automatic.vm_config.name')">
     <complex-table
-            v-loading="loading"
-            :data="data"
-            :pagination-config="paginationConfig"
-            :search-config="searchConfig"
-            :selects.sync="selects"
-            @search="search">
+      v-loading="loading"
+      :data="data"
+      :pagination-config="paginationConfig"
+      :search-config="searchConfig"
+      :selects.sync="selects"
+      @search="search"
+    >
       <template #header>
-        <el-button-group>
-          <el-button size="small" @click="create()" v-permission="['ADMIN']">
-            {{
-              $t("commons.button.create")
-            }}
+        <div class="ko-toolbar-actions">
+          <el-button size="small" type="primary" icon="el-icon-plus" @click="create()" v-permission="['ADMIN']">
+            {{ $t("commons.button.create") }}
           </el-button>
-          <el-button size="small"  :disabled="selects.length===0"  v-permission="['ADMIN']" @click="del()">
-            {{
-              $t("commons.button.delete")
-            }}
+          <el-button size="small" type="danger" plain icon="el-icon-delete" :disabled="selects.length === 0" v-permission="['ADMIN']" @click="del()">
+            {{ $t("commons.button.delete") }}
           </el-button>
-        </el-button-group>
+        </div>
       </template>
-      <el-table-column type="selection" fix></el-table-column>
-      <el-table-column sortable prop="name" :label="$t('commons.table.name')" mix-width="100">
-        <template v-slot:default="{ row }">{{ row.name }}</template>
+      <el-table-column type="selection" width="44" fix></el-table-column>
+      <el-table-column sortable prop="name" :label="$t('commons.table.name')" min-width="160" show-overflow-tooltip />
+      <el-table-column sortable prop="cpu" :label="$t('automatic.vm_config.cpu')" width="120">
+        <template v-slot:default="{ row }"><span class="ko-mono">{{ row.cpu }}</span></template>
       </el-table-column>
-      <el-table-column sortable prop="cpu"
-              :label="$t('automatic.vm_config.cpu')"
-              mix-width="100"
-              v-slot:default="{ row }">{{ row.cpu }}
+      <el-table-column sortable prop="memory" :label="$t('automatic.vm_config.memory')" width="120">
+        <template v-slot:default="{ row }"><span class="ko-mono">{{ row.memory }}</span></template>
       </el-table-column>
-      <el-table-column sortable prop="memory"
-              :label="$t('automatic.vm_config.memory')"
-              mix-width="100"
-              v-slot:default="{ row }">{{ row.memory }}
+      <el-table-column sortable prop="createdAt" :label="$t('commons.table.create_time')" width="154">
+        <template v-slot:default="{ row }"><span class="ko-time-cell">{{ row.createdAt | datetimeFormat }}</span></template>
       </el-table-column>
-      <el-table-column sortable prop="createdAt" :label="$t('commons.table.create_time')">
-        <template v-slot:default="{ row }">{{ row.createdAt | datetimeFormat }}</template>
-      </el-table-column>
-      <fu-table-operations v-if="isAdmin" :buttons="buttons" :label="$t('commons.table.action')"/>
+      <fu-table-operations v-if="isAdmin" :buttons="buttons" :label="$t('commons.table.action')" width="110" />
     </complex-table>
   </layout-content>
 </template>

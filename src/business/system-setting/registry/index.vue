@@ -1,78 +1,78 @@
 <template>
   <div>
-    <complex-table :data="data" :search-config="searchConfig" :selects.sync="selects"
-                   v-loading="loading" :pagination-config="paginationConfig" @search="search">
-      <template #toolbar>
-        <el-button-group>
-          <el-button size="small" @click="create()">{{$t('commons.button.create')}}</el-button>
-          <el-button size="small" @click="search()">{{$t('commons.button.refresh')}}</el-button>
-          <el-button size="small" @click="del()" :disabled="selects.length===0">{{$t('commons.button.delete')}}</el-button>
-        </el-button-group>
+    <complex-table
+      :data="data"
+      :search-config="searchConfig"
+      :selects.sync="selects"
+      v-loading="loading"
+      :pagination-config="paginationConfig"
+      @search="search"
+    >
+      <template #header>
+        <div class="ko-toolbar-actions">
+          <el-button size="small" type="primary" icon="el-icon-plus" @click="create()">{{$t('commons.button.create')}}</el-button>
+          <el-button size="small" icon="el-icon-refresh" @click="search()">{{$t('commons.button.refresh')}}</el-button>
+          <el-button size="small" type="danger" plain icon="el-icon-delete" @click="del()" :disabled="selects.length === 0">{{$t('commons.button.delete')}}</el-button>
+        </div>
       </template>
 
-      <el-table-column type="selection" fix></el-table-column>
-      <el-table-column sortable :label="$t('setting.table.registry.arch')" mix-width="80" fix prop="architecture"/>
-      <el-table-column sortable :label="$t('setting.table.registry.protocol')" mix-width="30" prop="protocol"/>
-      <el-table-column sortable :label="$t('setting.table.registry.hostname')" min-width="100" prop="hostname">
+      <el-table-column type="selection" width="44" fix></el-table-column>
+      <el-table-column sortable :label="$t('setting.table.registry.arch')" width="110" fix prop="architecture">
         <template v-slot:default="{row}">
-          <el-link style="font-size: 12px" type="info" @click="goForNexus(row)">{{ row.hostname }}</el-link>
+          <el-tag size="mini" type="info">{{ row.architecture }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column sortable :label="$t('commons.table.status')" min-width="100" prop="status">
+      <el-table-column sortable :label="$t('setting.table.registry.protocol')" width="96" prop="protocol">
         <template v-slot:default="{row}">
-          <div v-if="row.status ==='Success'">
-            <span class="ko-status-pill is-success">
+          <span class="ko-code-inline">{{ row.protocol }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column sortable :label="$t('setting.table.registry.hostname')" min-width="160" show-overflow-tooltip prop="hostname">
+        <template v-slot:default="{row}">
+          <el-link class="ko-mono" type="info" @click="goForNexus(row)">{{ row.hostname }}</el-link>
+        </template>
+      </el-table-column>
+      <el-table-column sortable :label="$t('commons.table.status')" width="120" prop="status">
+        <template v-slot:default="{row}">
+          <span v-if="row.status === 'Success'" class="ko-status-pill is-success">
+            <span class="ko-status-dot" aria-hidden="true"></span>
+            <span>{{ $t("commons.status.normal") }}</span>
+          </span>
+          <el-tooltip v-else-if="row.status === 'Failed'" effect="dark" :content="row.message" placement="top">
+            <span class="ko-status-pill is-danger">
               <span class="ko-status-dot" aria-hidden="true"></span>
-              <span>{{ $t("commons.status.normal") }}</span>
+              <span>{{ $t("commons.status.failed") }}</span>
             </span>
-          </div>
-          <div v-if="row.status === 'Failed'">
-            <el-tooltip class="item" effect="dark" :content="row.message" placement="top">
-              <span class="ko-status-pill is-danger">
-                <span class="ko-status-dot" aria-hidden="true"></span>
-                <span>{{ $t("commons.status.failed") }}</span>
-              </span>
-            </el-tooltip>
-          </div>
+          </el-tooltip>
+          <span v-else class="ko-status-pill is-neutral">{{ row.status }}</span>
         </template>
       </el-table-column>
-      <el-table-column sortable :label="$t('commons.table.create_time')" prop="updatedAt">
+      <el-table-column sortable :label="$t('commons.table.create_time')" prop="updatedAt" width="154">
         <template v-slot:default="{row}">
-          {{ row.updatedAt | datetimeFormat }}
+          <span class="ko-time-cell">{{ row.updatedAt | datetimeFormat }}</span>
         </template>
       </el-table-column>
-      <fu-table-operations :buttons="buttons" :label="$t('commons.table.action')" fix/>
+      <fu-table-operations :buttons="buttons" :label="$t('commons.table.action')" width="110" fix />
     </complex-table>
 
-    <el-dialog class="ko-tips"
-      :title="$t('commons.message_box.prompt')"
-      :show-close="true"
-      :visible.sync="tipsVisible"
-      width="40%">
-
-      <complex-table
-        :data="tipstableData"
-        style="width: 100%">
-        <el-table-column
-          prop="name"
-          :label="$t('commons.table.name')"
-          width="180">
-        </el-table-column>
-        <el-table-column
-          prop="value"
-          :label="$t('commons.table.description')">
-          <template v-slot:default="{row}" >
-              <el-link v-if="[row.value].toString().indexOf('http') != -1" style="font-size: 12px" type="info" @click="goToNexus(row.value)">{{ row.value }}</el-link>
-            <span v-else>{{ row.value }}</span>
-          </template>
-        </el-table-column>
-      </complex-table>
-      <br>
-      <div style="line-height: 150%">
-        <span style="font-weight: bolder">{{$t('manifest.see_documentation')}}:</span><br>
+    <el-dialog class="ko-tips" :title="$t('commons.message_box.prompt')" :show-close="true" :visible.sync="tipsVisible" width="560px" append-to-body>
+      <table class="myTable ko-dialog-table">
+        <tbody>
+          <tr v-for="item in tipstableData" :key="item.name">
+            <td>{{ item.name }}</td>
+            <td>
+              <el-link v-if="String(item.value).indexOf('http') !== -1" class="ko-mono" type="info" @click="goToNexus(item.value)">{{ item.value }}</el-link>
+              <span v-else class="ko-mono">{{ item.value }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="doc-hint">
+        <span class="doc-hint__label">{{$t('manifest.see_documentation')}}:</span>
         <a class="linkStyle" href="https://kubeoperator.io/docs/user_manual/system_management/" target="_blank" rel="noopener">https://kubeoperator.io/docs/user_manual/system_management/</a>
-        <span slot="footer" class="dialog-footer">
-      </span>
+      </div>
+      <div slot="footer" class="dialog-footer">
+        <el-button @click="tipsVisible = false">{{ $t('commons.button.close') }}</el-button>
       </div>
     </el-dialog>
   </div>
@@ -210,5 +210,19 @@ export default {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+.doc-hint {
+  margin-top: 14px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ko-ink-3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  .doc-hint__label {
+    font-weight: 600;
+    color: var(--ko-ink-2);
+  }
+}
 </style>

@@ -1,5 +1,5 @@
 <template>
-  <el-row>
+  <div>
     <el-tabs v-model="active" @tab-click="changeItem" type="border-card">
       <el-tab-pane :label="$t('project.member')" name="member">
         <member-list :auth-obj="authObj"></member-list>
@@ -8,32 +8,34 @@
         <resource-list :auth-obj="authObj"></resource-list>
       </el-tab-pane>
       <el-tab-pane label="Dashboard" name="Dashboard">
-        <div>
-          <el-alert v-if="authObj.type === 'PROJECT'" :title="$t('automatic.kubepi_project_help')" type="info" />
-          <el-alert v-if="authObj.type === 'CLUSTER'" :title="$t('automatic.kubepi_cluster_help')" type="info" />
-          <el-form style="margin-top:20px" ref="form" v-loading="loading" label-position="left" :rules="rules" :model="form" label-width="120px">
-            <el-form-item style="width: 30%" :label="$t('login.username')" prop="bindUser">
-              <el-select style="width: 100%" @change="attachable = false" v-model="form.bindUser">
-                <el-option v-for="(item,index) in nameList" :key="index" :label="item" :value="item" />
-              </el-select>
-              <div v-if="isUserBind">
-                <i style="margin-top: 9px;color: #67C23A; float: left" class="el-icon-circle-check" />
-                <span style="color: #67C23A">{{ $t("commons.status.bind") }}</span>
+        <div class="dashboard-bind-wrap">
+          <el-alert v-if="authObj.type === 'PROJECT'" :title="$t('automatic.kubepi_project_help')" type="info" show-icon :closable="false" class="bind-alert" />
+          <el-alert v-if="authObj.type === 'CLUSTER'" :title="$t('automatic.kubepi_cluster_help')" type="info" show-icon :closable="false" class="bind-alert" />
+          <el-form class="bind-form" ref="form" v-loading="loading" label-position="left" :rules="rules" :model="form" label-width="110px">
+            <el-form-item :label="$t('login.username')" prop="bindUser">
+              <div class="bind-user-row">
+                <el-select style="width: 100%" @change="attachable = false" v-model="form.bindUser">
+                  <el-option v-for="(item, index) in nameList" :key="index" :label="item" :value="item" />
+                </el-select>
+                <span v-if="isUserBind" class="ko-status-pill is-success">
+                  <span class="ko-status-dot" aria-hidden="true"></span>
+                  <span>{{ $t("commons.status.bind") }}</span>
+                </span>
               </div>
             </el-form-item>
 
-            <el-form-item style="width: 30%" :label="$t('login.password')" prop="bindPassword">
+            <el-form-item :label="$t('login.password')" prop="bindPassword">
               <el-input @input="attachable = false" type="password" show-password v-model="form.bindPassword"></el-input>
             </el-form-item>
             <el-form-item>
-              <el-button v-if="!attachable" @click="testConnection" v-preventReClick>{{ $t("commons.button.test_connection") }}</el-button>
-              <el-button v-if="attachable" type="primary" @click="onSubmit" v-preventReClick>{{$t('commons.button.submit')}}</el-button>
+              <el-button v-if="!attachable" type="primary" plain @click="testConnection" v-preventReClick>{{ $t("commons.button.test_connection") }}</el-button>
+              <el-button v-if="attachable" type="primary" @click="onSubmit" v-preventReClick>{{ $t('commons.button.submit') }}</el-button>
             </el-form-item>
           </el-form>
         </div>
       </el-tab-pane>
     </el-tabs>
-  </el-row>
+  </div>
 </template>
 
 <script>
@@ -150,5 +152,18 @@ export default {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+.bind-alert {
+  margin-bottom: 18px;
+}
+
+.bind-form {
+  max-width: 520px;
+}
+
+.bind-user-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 </style>

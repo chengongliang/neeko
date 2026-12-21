@@ -1,25 +1,38 @@
 <template>
-  <complex-table :data="data" :search-config="searchConfig" :selects.sync="selects"
-                 v-loading="loading" :pagination-config="paginationConfig" @search="search">
-    <template #toolbar>
-      <el-button-group>
-        <el-button size="small" @click="create()">{{$t('commons.button.create')}}</el-button>
-        <el-button size="small" @click="del()"  :disabled="selects.length===0">{{$t('commons.button.delete')}}</el-button>
-      </el-button-group>
+  <complex-table
+    :data="data"
+    :search-config="searchConfig"
+    :selects.sync="selects"
+    v-loading="loading"
+    :pagination-config="paginationConfig"
+    @search="search"
+  >
+    <template #header>
+      <div class="ko-toolbar-actions">
+        <el-button size="small" type="primary" icon="el-icon-plus" @click="create()">{{$t('commons.button.create')}}</el-button>
+        <el-button size="small" type="danger" plain icon="el-icon-delete" @click="del()" :disabled="selects.length === 0">{{$t('commons.button.delete')}}</el-button>
+      </div>
     </template>
 
-    <el-table-column type="selection" fix></el-table-column>
-    <el-table-column sortable :label="$t('commons.table.name')" mix-width="80" fix prop="name"/>
-    <el-table-column sortable :label="$t('commons.table.username')" mix-width="30" prop="username"/>
-    <el-table-column sortable :label="$t('commons.table.type')" min-width="100" prop="type"/>
-    <el-table-column sortable :label="$t('commons.table.create_time')" prop="updatedAt">
+    <el-table-column type="selection" width="44" fix></el-table-column>
+    <el-table-column sortable :label="$t('commons.table.name')" min-width="150" show-overflow-tooltip fix prop="name" />
+    <el-table-column sortable :label="$t('commons.table.username')" min-width="120" prop="username">
       <template v-slot:default="{row}">
-        {{ row.updatedAt | datetimeFormat }}
+        <span class="ko-mono">{{ row.username }}</span>
       </template>
     </el-table-column>
-    <fu-table-operations :buttons="buttons" :label="$t('commons.table.action')" fix/>
+    <el-table-column sortable :label="$t('commons.table.type')" width="120" prop="type">
+      <template v-slot:default="{row}">
+        <el-tag size="mini" type="info">{{ row.type }}</el-tag>
+      </template>
+    </el-table-column>
+    <el-table-column sortable :label="$t('commons.table.create_time')" prop="updatedAt" width="154">
+      <template v-slot:default="{row}">
+        <span class="ko-time-cell">{{ row.updatedAt | datetimeFormat }}</span>
+      </template>
+    </el-table-column>
+    <fu-table-operations :buttons="buttons" :label="$t('commons.table.action')" width="110" fix />
   </complex-table>
-
 </template>
 
 <script>
