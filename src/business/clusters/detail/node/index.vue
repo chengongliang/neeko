@@ -1,13 +1,30 @@
 <template>
   <div>
     <el-alert v-if="source === 'external'" :title="$t('cluster.detail.node.operator_help')" type="info" show-icon :closable="false" class="node-alert" />
+    <div v-if="missingNodes.length > 0" class="missing-nodes-banner" role="status">
+      <div class="missing-nodes-banner__content">
+        <i class="el-icon-warning missing-nodes-banner__icon" aria-hidden="true"></i>
+        <span>{{ $t('cluster.detail.node.missing_nodes_alert', [missingNodes.length]) }}</span>
+      </div>
+      <el-button
+        size="mini"
+        type="warning"
+        plain
+        icon="el-icon-delete"
+        :disabled="hasActiveTask"
+        @click="openSyncDialog()"
+      >
+        {{ $t('cluster.detail.node.clean_missing_nodes') }} ({{ missingNodes.length }})
+      </el-button>
+    </div>
+
     <complex-table ref="nodeData" :row-key="getRowKeys" :selects.sync="selects" @search="search" :data="data" v-loading="loading" :pagination-config="paginationConfig">
       <template #header>
         <div class="ko-toolbar-actions">
           <el-button size="small" type="primary" icon="el-icon-plus" :disabled="source === 'external' || buttonDisabled()" @click="create()">{{$t('commons.button.create')}}</el-button>
-          <el-button size="small" icon="el-icon-video-pause" :disabled="selects.length < 1" @click="onCordon('cordon')">{{$t('commons.button.cordon')}}</el-button>
-          <el-button size="small" icon="el-icon-video-play" :disabled="selects.length < 1" @click="onCordon('uncordon')">{{$t('commons.button.active')}}</el-button>
-          <el-button size="small" type="danger" plain icon="el-icon-delete" :disabled="selects.length < 1 || source === 'external' || buttonDisabled()" @click="onDelete()">{{$t('commons.button.delete')}}</el-button>
+          <el-button size="small" icon="el-icon-video-pause" :disabled="!canCordonSelection" @click="onCordon('cordon')">{{$t('commons.button.cordon')}}</el-button>
+          <el-button size="small" icon="el-icon-video-play" :disabled="!canUncordonSelection" @click="onCordon('uncordon')">{{$t('commons.button.active')}}</el-button>
+          <el-button size="small" type="danger" plain icon="el-icon-delete" :disabled="!canDeleteSelection" @click="onDelete()">{{$t('commons.button.delete')}}</el-button>
         </div>
       </template>
 
@@ -36,7 +53,7 @@
           <span v-else class="text-muted">-</span>
         </template>
       </el-table-column>
-      <el-table-column sortable class="ko-status" :label="$t('commons.table.status')" prop="status" min-width="124" fix>
+      <el-table-column sortable class="ko-status" :label="$t('commons.table.status')" prop="status" min-width="150" fix>
         <template v-slot:default="{row}">
           <div class="node-status-group">
             <span v-if="row.status.indexOf('Terminating') !== -1 && currentCluster.provider !== 'bareMetal'" class="ko-status-pill is-running">
@@ -56,6 +73,10 @@
             <span v-if="row.status === 'Lost'" class="ko-status-pill is-danger">
               <span class="ko-status-dot" aria-hidden="true"></span>
               <span>{{ $t("commons.status.lost") }}</span>
+            </span>
+            <span v-if="row.missingInK8s && row.status !== 'Lost'" class="ko-status-pill is-warning">
+              <span class="ko-status-dot" aria-hidden="true"></span>
+              <span>{{ $t("cluster.detail.node.missing_in_k8s") }}</span>
             </span>
             <button v-if="row.status === 'Initializing'" type="button" class="ko-status-pill is-running is-clickable" @click="getStatus(row)">
               <i class="el-icon-loading" aria-hidden="true"></i>
@@ -122,8 +143,34 @@
     </el-dialog>
 
     <div v-if="dialogDeleteVisible">
-      <batch-delete ref="batchDelete" :visiable="dialogDeleteVisible" @changeVisble="changeVisble" :deleteLists="deleteLists" @submitDelete="submitDelete" />
+      <batch-delete
+        ref="batchDelete"
+        :visiable="dialogDeleteVisible"
+        :help-message="deleteHelpMessage"
+        @changeVisble="changeVisble"
+        :deleteLists="deleteLists"
+        @submitDelete="submitDelete"
+      />
     </div>
+
+    <el-dialog :title="$t('cluster.detail.node.clean_missing_title')" width="540px" :visible.sync="dialogSyncVisible" append-to-body>
+      <el-alert
+        :title="$t('cluster.detail.node.clean_missing_help', [missingNodes.length])"
+        type="warning"
+        show-icon
+        :closable="false"
+        class="dialog-alert"
+      />
+      <div class="missing-nodes-list">
+        <el-tag v-for="name in missingNodes" :key="name" size="small" type="info" class="ko-mono missing-nodes-list__item">{{ name }}</el-tag>
+      </div>
+      <div slot="footer" class="dialog-footer">
+        <el-button @click="dialogSyncVisible = false" :disabled="syncLoading">{{ $t('commons.button.cancel') }}</el-button>
+        <el-button type="danger" :loading="syncLoading" @click="submitSyncMissing()" v-preventReClick>
+          {{ $t('cluster.detail.node.clean_missing_nodes') }}
+        </el-button>
+      </div>
+    </el-dialog>
 
     <el-dialog @close="searchForPolling()" v-if='dialogLogVisible' :title="$t('task.condition_detail')" width="70%" :visible.sync="dialogLogVisible" append-to-body>
       <ko-logs :operation="operationType" :clusterName="clusterName" :nodeName="nodeName" @retry="onRetry" @cancle="cancleLog()" />
@@ -157,7 +204,7 @@
 <script>
 import ComplexTable from "@/components/complex-table"
 
-import { listNodesByPage, nodeBatchOperation, cordonNode, evictionNode, nodeReCreate } from "@/api/cluster/node"
+import { listNodesByPage, nodeBatchOperation, cordonNode, evictionNode, nodeReCreate, syncMissingNodes } from "@/api/cluster/node"
 import { listClusterResourcesAll } from "@/api/cluster-resource"
 import { getClusterByName } from "@/api/cluster"
 import KoLogs from "@/components/ko-logs/index.vue"
@@ -181,7 +228,7 @@ export default {
             this.onCordon("cordon")
           },
           disabled: (row) => {
-            return row.status.indexOf("SchedulingDisabled") !== -1 || this.buttonDisabled(row)
+            return row.missingInK8s || row.status !== "Running" || this.buttonDisabled(row)
           },
         },
         {
@@ -192,7 +239,7 @@ export default {
             this.onCordon("active")
           },
           disabled: (row) => {
-            return row.status.indexOf("SchedulingDisabled") === -1 || this.buttonDisabled(row)
+            return row.missingInK8s || row.status !== "Running, SchedulingDisabled" || this.buttonDisabled(row)
           },
         },
         {
@@ -202,21 +249,24 @@ export default {
             this.onDelete(row)
           },
           disabled: (row) => {
-            return this.source === "external" || this.buttonDisabled(row)
+            return (this.source === "external" && !row.missingInK8s) || this.buttonDisabled(row)
           },
         },
       ],
       loading: false,
       submitLoading: false,
+      syncLoading: false,
       paginationConfig: {
         currentPage: 1,
         pageSize: 10,
         total: 0,
       },
       dialogCreateVisible: false,
+      dialogSyncVisible: false,
       clusterName: "",
       selects: [],
       data: [],
+      missingNodes: [],
       createForm: {
         hosts: [],
         nodes: [],
@@ -249,6 +299,7 @@ export default {
       operationType: "",
       dialogDeleteVisible: false,
       deleteLists: [],
+      deleteHelpMessage: "",
       deleteLoadding: false,
 
       currentNode: {},
@@ -262,9 +313,39 @@ export default {
       timer: null,
     }
   },
+  computed: {
+    hasActiveTask() {
+      const active = ["Initializing", "Terminating", "Waiting", "Terminating, SchedulingDisabled", "Creating"]
+      return this.data.some((item) => active.indexOf(item.status) !== -1)
+    },
+    canCordonSelection() {
+      return this.selects.length > 0 && this.selects.every((item) => !item.missingInK8s && item.status === "Running")
+    },
+    canUncordonSelection() {
+      return this.selects.length > 0 && this.selects.every((item) => !item.missingInK8s && item.status === "Running, SchedulingDisabled")
+    },
+    canDeleteSelection() {
+      if (this.selects.length < 1 || this.buttonDisabled()) {
+        return false
+      }
+      if (this.source === "external") {
+        return this.selects.every((item) => item.missingInK8s)
+      }
+      return true
+    },
+  },
   methods: {
     getRowKeys(row) {
       return row.name
+    },
+    normalizeNodeItems(items) {
+      return (items || []).map((item) => {
+        item.roles = this.getNodeRoles(item)
+        if (item.info && item.info.spec && item.info.spec["unschedulable"]) {
+          item.status += ", SchedulingDisabled"
+        }
+        return item
+      })
     },
     search() {
       this.loading = true
@@ -273,13 +354,14 @@ export default {
       listNodesByPage(this.clusterName, currentPage, pageSize, false)
         .then((data) => {
           this.loading = false
-          this.data = data.items || []
-          this.data.forEach((item) => {
-            item.roles = this.getNodeRoles(item)
-            if (item.info.spec["unschedulable"]) {
-              item.status += ", SchedulingDisabled"
-            }
-          })
+          const items = this.normalizeNodeItems(data.items)
+          this.missingNodes = data.missingNodes || []
+          if (items.length === 0 && currentPage > 1 && data.total > 0) {
+            this.paginationConfig.currentPage = 1
+            this.search()
+            return
+          }
+          this.data = items
           this.paginationConfig.total = data.total
         })
         .catch(() => {
@@ -289,13 +371,14 @@ export default {
     searchForPolling() {
       const { currentPage, pageSize } = this.paginationConfig
       listNodesByPage(this.clusterName, currentPage, pageSize, true).then((data) => {
-        this.data = data.items || []
-        this.data.forEach((item) => {
-          item.roles = this.getNodeRoles(item)
-          if (item.info.spec["unschedulable"]) {
-            item.status += ", SchedulingDisabled"
-          }
-        })
+        const items = this.normalizeNodeItems(data.items)
+        this.missingNodes = data.missingNodes || []
+        if (items.length === 0 && currentPage > 1 && data.total > 0) {
+          this.paginationConfig.currentPage = 1
+          this.searchForPolling()
+          return
+        }
+        this.data = items
         this.paginationConfig.total = data.total
       })
     },
@@ -363,26 +446,37 @@ export default {
     changeVisble(val) {
       this.dialogDeleteVisible = val
     },
+    isLiveMaster(row) {
+      const roleStr = row.roles || row.role || ""
+      const isMaster = roleStr.indexOf("master") !== -1 || roleStr.indexOf("control-plane") !== -1
+      return isMaster && !row.missingInK8s
+    },
     onDelete(row) {
       this.deleteLists = []
+      let hasMissing = false
       if (row) {
-        if (row.roles.indexOf("master") !== -1) {
+        if (this.isLiveMaster(row)) {
           this.$message({ type: "info", message: this.$t("cluster.detail.node.is_master_node") })
           return
         }
+        hasMissing = Boolean(row.missingInK8s)
         this.deleteLists.push(row.name)
       } else {
         if (this.selects.length === 0) {
           return
         }
         for (const r of this.selects) {
-          if (r.roles.indexOf("master") !== -1) {
+          if (this.isLiveMaster(r)) {
             this.$message({ type: "info", message: this.$t("cluster.detail.node.is_master_node") })
             return
+          }
+          if (r.missingInK8s) {
+            hasMissing = true
           }
           this.deleteLists.push(r.name)
         }
       }
+      this.deleteHelpMessage = hasMissing ? this.$t("cluster.detail.node.delete_missing_help") : ""
       this.dialogDeleteVisible = true
     },
     submitDelete(selects, force) {
@@ -401,6 +495,33 @@ export default {
           this.dialogDeleteVisible = false
           this.selects = []
           this.deleteLoadding = false
+        })
+    },
+    openSyncDialog() {
+      if (this.missingNodes.length === 0) {
+        this.$message({ type: "info", message: this.$t("cluster.detail.node.clean_missing_empty") })
+        return
+      }
+      this.dialogSyncVisible = true
+    },
+    submitSyncMissing() {
+      this.syncLoading = true
+      syncMissingNodes(this.clusterName)
+        .then((res) => {
+          const removed = (res && res.removedNodes) ? res.removedNodes.length : 0
+          this.$message({
+            type: "success",
+            message: removed > 0
+              ? this.$t("cluster.detail.node.clean_missing_success", [removed])
+              : this.$t("cluster.detail.node.clean_missing_empty"),
+          })
+          this.dialogSyncVisible = false
+          this.syncLoading = false
+          this.selects = []
+          this.search()
+        })
+        .catch(() => {
+          this.syncLoading = false
         })
     },
     onCordon(operation) {
@@ -495,15 +616,16 @@ export default {
     },
     getVersion(item) {
       let result = "N/A"
-      if (item.status.indexOf("Running") !== -1) {
+      if (item.status.indexOf("Running") !== -1 && item.info && item.info.status && item.info.status.nodeInfo) {
         result = item.info.status.nodeInfo.kubeletVersion
       }
       return result
     },
     getNodeRoles(item) {
       let roles = []
-      if (item.status === "Running") {
-        for (const key in item.info.metadata.labels) {
+      const labels = item.info && item.info.metadata && item.info.metadata.labels
+      if (labels) {
+        for (const key in labels) {
           if (key) {
             switch (key) {
               case "node-role.kubernetes.io/master":
@@ -522,6 +644,9 @@ export default {
           }
         }
       }
+      if (roles.length === 0 && item.role) {
+        roles.push(item.role)
+      }
       return roles.join(",")
     },
     getCluster() {
@@ -534,8 +659,8 @@ export default {
 
     // cluster logs
     getStatus(row) {
-      if (row.status === "Terminating") {
-        openLoggerWithName(row.name, row.currentTaskID)
+      if (row.status.indexOf("Terminating") !== -1) {
+        openLoggerWithName(this.clusterName, row.currentTaskID || this.currentCluster.currentTaskID)
         return
       }
       this.operationType = "waiting-poll"
@@ -591,6 +716,51 @@ export default {
 <style lang="scss" scoped>
 .node-alert {
   margin-bottom: 16px;
+}
+
+.missing-nodes-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border-radius: var(--ko-radius-md);
+  background-color: #FFFBEB;
+  border: 1px solid #FDE68A;
+  color: #92400E;
+  font-size: 13px;
+
+  &__content {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    line-height: 1.5;
+    flex: 1 1 260px;
+  }
+
+  &__icon {
+    color: #D97706;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+}
+
+.missing-nodes-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 10px;
+  border-radius: var(--ko-radius-md);
+  background-color: var(--ko-surface-subtle);
+  border: 1px solid var(--ko-border);
+
+  &__item {
+    margin: 0;
+  }
 }
 
 .node-name-muted {

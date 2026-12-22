@@ -40,3 +40,7 @@ export function getNodeByName(clusterName, node) {
 export function nodeReCreate(clusterName, data) {
   return post(recreateUrl.replace("{clusterName}", clusterName), data)
 }
+
+export function syncMissingNodes(clusterName) {
+  return post(`${clusterUrl}/node/sync/${clusterName}`)
+}
